@@ -2,6 +2,7 @@ if (localStorage.getItem('Search Engine') === null) {
     localStorage.setItem('Search Engine', 'Google')
 }
 
+const sl = document.querySelectorAll('.Selectors');
 
 function checkTheme() {
     if (localStorage.getItem('theme') === null) {
@@ -19,6 +20,27 @@ function checkTheme() {
     }
 }
 
+function checkL() {
+    if (localStorage.getItem('G') === null) {
+        localStorage.setItem('G', 'off')
+    }
+
+    else if (localStorage.getItem('G') === 'off') {
+         console.log('hey')
+        document.getElementById('logo').style.filter = 'grayscale(0)'
+        document.getElementById('logo').style.opacity = '1'
+        document.getElementById('slogan').style.color = 'rgba(0, 136, 125, 0.46)'
+        sl.forEach(s => {
+        s.style.color = 'rgba(0, 134, 123, 0.47)'
+    });
+    }
+
+    else if (localStorage.getItem('G') === 'on') {
+        bwT()
+    }
+}
+
+
 
 
 function toggleTheme() {
@@ -30,6 +52,19 @@ function toggleTheme() {
     }
     checkTheme();
 }
+
+
+function toggleG() {
+
+    if (localStorage.getItem('G') === 'off') {
+        localStorage.setItem('G', 'on')
+    } else if (localStorage.getItem('G') === 'on') {
+        localStorage.setItem('G', 'off')
+    }
+    checkL();
+}
+
+
 
 function checkWallpaper() {
     if (localStorage.getItem('wallpaper') !== null) {
@@ -112,3 +147,17 @@ document.getElementById('search_input').addEventListener('keydown', (event) => {
 }
     
 )
+
+function bwT() {
+    console.log('hi')
+    document.getElementById('logo').style.filter = 'grayscale(100)'
+    document.getElementById('logo').style.opacity = '0.7'
+    document.getElementById('slogan').style.color = 'rgba(138, 138, 138, 0.47)'
+    sl.forEach(s => {
+        s.style.color = 'rgba(138, 138, 138, 0.47)'
+    });
+}
+
+
+
+checkL()
