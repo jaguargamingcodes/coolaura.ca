@@ -192,9 +192,24 @@ async function askCoolaura() {
 
     try {
         const {ask} = await import('./ai.js');
-        const answer = await ask(query);
-          
-        results.textContent = answer;
+        const answer = await ask(query, (partialAnswer) => {
+            results.textContent = partialAnswer;
+        });
+
+        const [{ marked }, purifier] = await Promise.all([
+            import('https://esm.sh/marked'),
+            import('https://esm.sh/dompurify')
+        ]);
+
+        const DOMPurify = purifier.default || purifier;
+
+        results.textContent = "";
+        for(let i = 0; i < answer.length; i++) {
+            results.textContent = answer.slice(0, i + 1);
+            await new Promise(r => setTimeout(r,5));
+        }
+
+        results.innerHTML = DOMPurify.sanitize(marked.parse(answer));
     } catch (error) {
         console.error(error);
         results.textContent = 'something went wrong.';

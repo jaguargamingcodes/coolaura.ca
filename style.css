@@ -202,10 +202,10 @@ body {
 }
 
 #AiResults {
+    text-align: left;
     position: relative;
     box-shadow: 0 0 3vmin 0.5vmin rgba(142, 142, 142, 0.314);
     padding-bottom: 2vmin;
-    text-align: left;
     padding-top: 2vmin;
     padding-left: 3vmin;
     color:rgba(0, 0, 0, 0.658);
@@ -216,4 +216,32 @@ body {
     height: auto;
     border-radius: 2vmin;
     background-color: rgba(255, 255, 255, 0.67);
+}
+
+#AiResults p {
+    margin: 0.7em 0;
+}
+
+#AiResults ul,
+#AiResults ol {
+    padding-left: 2em;
+    margin: 0.7em 0;
+}
+
+#AiResults li {
+    margin: 0.3em 0;
+}
+
+#AiResults h1,
+#AiResults h2,
+#AiResults h3 {
+    margin: 0.8em 0;
+}
+
+#AiResults strong {
+    font-weight: bold;
+}
+
+#AiResults pre {
+    overflow-x: auto;
 }
