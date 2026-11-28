@@ -1,3 +1,19 @@
+if (localStorage.getItem('aura') === null) {
+    localStorage.setItem('aura', 0)
+}
+
+function aura() {
+    document.getElementById('counter').innerHTML = localStorage.getItem('aura');
+}
+
+function plusAura() {
+    document.getElementById('ap').style.opacity = '1'
+    let aura = Number(localStorage.getItem('aura')) + 1;
+    document.getElementById('counter').innerHTML = Number(localStorage.getItem('aura'));
+    localStorage.setItem('aura', aura)
+    console.log(aura)
+}
+
 if (localStorage.getItem('Search Engine') === null) {
     localStorage.setItem('Search Engine', 'Google')
 }
@@ -161,3 +177,26 @@ function bwT() {
 
 
 checkL()
+
+aura()
+
+async function askCoolaura() {
+    const query = document.getElementById('search_input').value.trim();
+    const results = document.getElementById('AiResults');
+
+    if(!query) return;
+    
+    document.getElementById('ai_gap').hidden = false;
+    results.hidden = false; 
+    results.textContent = 'Coolaura AI is thinking...';
+
+    try {
+        const {ask} = await import('./ai.js');
+        const answer = await ask(query);
+          
+        results.textContent = answer;
+    } catch (error) {
+        console.error(error);
+        results.textContent = 'something went wrong.';
+    }
+}

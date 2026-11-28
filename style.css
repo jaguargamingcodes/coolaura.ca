@@ -1,3 +1,13 @@
+#ap {
+    opacity: 0;
+    position: absolute;
+    top: 0;
+    left: 3vmin;
+    font-family:  'Didact Gothic';
+    font-size: 2.5vmin;
+    color: rgba(128, 128, 128, 0.504);
+}
+
 #logo {
     width: 50vmin;
     height: 8min;
@@ -31,7 +41,6 @@ body {
     user-select: none;
     text-align: center;
     position: relative;
-    overflow: hidden;
 }
 
 body {
@@ -69,8 +78,9 @@ body {
 }
 
 #searchbar:hover {
-    background-color: #8b8b8b44;
-    box-shadow: 0 0 3vmin 0.5vmin rgba(253, 253, 253, 0.255);
+    backdrop-filter: blur(2vmin);
+    background-color: #00000000;
+    box-shadow: 0 0 3vmin 0.5vmin rgba(142, 141, 141, 0.255);
 }
 
 
@@ -85,7 +95,7 @@ body {
     border: none;
     font-size: 2.5vmin;
     background-color: transparent;
-    background-image: linear-gradient(to right, rgb(0, 0, 144), rgb(0, 142, 142), rgb(0, 140, 0));
+    background-image: linear-gradient(to right, rgb(0, 0, 255), rgb(0, 142, 142), rgb(0, 140, 0));
     background-clip: text;
     color: transparent;
     caret-color: #333;
@@ -99,19 +109,20 @@ body {
     border: none;
     position: absolute;
     right: 0.5vmin;
-    background-color: rgba(255, 255, 255, 0.439);
+    background-color: rgba(231, 231, 231, 0.439);
     background-position: center;
     background-repeat: no-repeat;
     background-size: contain;
     cursor: pointer;
+    transition: background-color .3s, box-shadow .3s;
 }
 
 #sIcon {
-    width: 3vmin;
-    height: 3vmin;
+    width: 4.5vmin;
+    height: 4.5vmin;
     position: absolute;
-    top: 1.7vmin;
-    right: 1.7vmin;
+    top: 1vmin;
+    right: 1vmin;
 }
 
 
@@ -130,9 +141,10 @@ body {
 }
 
 #engine_container {
+    border: .5vmin solid rgba(255, 255, 255, 0.267);
     width: 60vmin;
     height: 8vmin;
-    background-color: rgba(230, 253, 255, 0.556);
+    background-color: rgba(255, 255, 255, 0.659);
     padding: 1px;
     border-radius: 100vmin;
     align-items: center;
@@ -145,9 +157,12 @@ body {
 }
 
 .searchimgs {
+    background-color: rgba(254, 255, 255, 0.145);
+    border-radius: 1vmin;
     width: 5vmin;
     height: 5vmin;
     cursor: pointer;
+    transition: background-color .3s, box-shadow .3s;
 }
 
 .bar {
@@ -174,3 +189,31 @@ body {
     display: inline-block !important;
 }
 
+#search:hover {
+    backdrop-filter: blur(2vmin);
+    background-color: #bffdf6ac;
+    box-shadow: 0 0 3vmin 0.5vmin rgba(142, 141, 141, 0.255);
+}
+
+.searchimgs:hover {
+    backdrop-filter: blur(2vmin);
+    background-color: #bffdf6ac;
+    box-shadow: 0 0 3vmin 0.5vmin rgba(83, 255, 255, 0.697);
+}
+
+#AiResults {
+    position: relative;
+    box-shadow: 0 0 3vmin 0.5vmin rgba(142, 142, 142, 0.314);
+    padding-bottom: 2vmin;
+    text-align: left;
+    padding-top: 2vmin;
+    padding-left: 3vmin;
+    color:rgba(0, 0, 0, 0.658);
+    font-family: 'Didact Gothic';
+    min-height: 5vmin;
+    border: .5vmin solid rgba(255, 255, 255, 0.318);
+    width: 80vmin;
+    height: auto;
+    border-radius: 2vmin;
+    background-color: rgba(255, 255, 255, 0.67);
+}
