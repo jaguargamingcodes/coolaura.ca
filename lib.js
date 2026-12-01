@@ -215,3 +215,8 @@ async function askCoolaura() {
         results.textContent = 'something went wrong.';
     }
 }
+
+import('./ai.js')
+    .then(ai => ai.preload())
+    .then(() => { document.getElementById('search').disabled = false; console.log('AI ready')})
+    .catch(console.error);

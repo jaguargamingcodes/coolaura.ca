@@ -16,4 +16,4 @@ For licensing inquiries, permissions, or copyright concerns, please contact:
 * **Email:** emadresponds@gmail.com
 * **Website:** coolaura.ca
 
-Version 3.0.0
+Version 3.1.0

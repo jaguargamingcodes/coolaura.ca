@@ -31,12 +31,21 @@
 }
 
 html {
-    min-height: 100vh;
+    min-height: 100%;
+    background: linear-gradient(
+        180deg,
+        white,
+        rgb(224, 255, 224),
+        rgb(211, 241, 255),
+        white
+    );
+    background-attachment: fixed;
+    background-position: center;
+    background-size: cover;
 }
 
-html,
-body {
-    height: 100%;
+html, body {
+    min-height: 100%;
     margin: 0;
     user-select: none;
     text-align: center;
@@ -44,19 +53,17 @@ body {
 }
 
 body {
+    min-height: 100vh;
+    height: auto;
+
     display: flex;
     justify-content: center;
     align-items: center;
-    position: relative;
-    background-image: linear-gradient(180deg,white, rgb(224, 255, 224), rgb(211, 241, 255), white);
+    flex-direction: column;
+
+    background: transparent;
     align-content: center;
     align-self: center;
-    flex-direction: column;
-    background-position: center;
-    background-size: cover;
-    background-repeat: no-repeat;
-    position: relative;
-    transition: background-image 1s;
 }
 
 #searchbar {
@@ -216,6 +223,7 @@ body {
     height: auto;
     border-radius: 2vmin;
     background-color: rgba(255, 255, 255, 0.67);
+    transition: height 0.3s
 }
 
 #AiResults p {
@@ -244,4 +252,10 @@ body {
 
 #AiResults pre {
     overflow-x: auto;
+}
+
+#search:disabled {
+    background-color: gray;
+    opacity: 0.4;
+    cursor: wait;
 }

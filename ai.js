@@ -1,7 +1,7 @@
 import { CreateMLCEngine } from 
     "https://esm.run/@mlc-ai/web-llm";
 
-const MODEL = "gemma-2-2b-it-q4f16_1-MLC";
+const MODEL = "gemma-2-2b-it-q4f32_1-MLC";
  let enginePromise = null;
 
  async function loadAI() {
@@ -35,8 +35,11 @@ const MODEL = "gemma-2-2b-it-q4f16_1-MLC";
             }
         ],
         temperature: 0.5,
-        max_tokens: 450
+        max_tokens: Infinity
     })
     return result.choices[0].message.content;
  }
 
+export function preload() {
+    return loadAI();
+}
