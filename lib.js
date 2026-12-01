@@ -1,3 +1,18 @@
+
+let savedChat = [];
+
+try {
+    savedChat = JSON.parse(localStorage.getItem("coolauraChat") || "[]");
+    if (!Array.isArray(savedChat)) savedChat = [];
+} catch {
+    savedChat = [];
+}
+
+function saveChat() {
+    localStorage.setItem("coolauraChat", JSON.stringify(savedChat));
+}
+
+
 if (localStorage.getItem('aura') === null) {
     localStorage.setItem('aura', 0)
 }
@@ -180,43 +195,61 @@ checkL()
 
 aura()
 
+
 async function askCoolaura() {
+    document.getElementById('ai_gap').hidden = false;
     const query = document.getElementById('search_input').value.trim();
     const results = document.getElementById('AiResults');
 
-    if(!query) return;
-    
-    document.getElementById('ai_gap').hidden = false;
-    results.hidden = false; 
-    results.textContent = 'Coolaura AI is thinking...';
+    if (!query) return;
+
+    const history = savedChat.slice(-10);
+
+    savedChat.push({ role: "user", text: query });
+    saveChat();
+
+    results.hidden = false;
+    results.textContent = "Thinking...";
 
     try {
-        const {ask} = await import('./ai.js');
-        const answer = await ask(query, (partialAnswer) => {
-            results.textContent = partialAnswer;
-        });
-
-        const [{ marked }, purifier] = await Promise.all([
+        const [{ ask }, { marked }, purifier] = await Promise.all([
+            import('./ai.js'),
             import('https://esm.sh/marked'),
             import('https://esm.sh/dompurify')
         ]);
 
         const DOMPurify = purifier.default || purifier;
 
-        results.textContent = "";
-        for(let i = 0; i < answer.length; i++) {
-            results.textContent = answer.slice(0, i + 1);
-            await new Promise(r => setTimeout(r,5));
-        }
+        const answer = await ask(query, (partialAnswer) => {
+            results.textContent = partialAnswer;
+        }, history);
+
+        savedChat.push({ role: "assistant", text: answer });
+        saveChat();
 
         results.innerHTML = DOMPurify.sanitize(marked.parse(answer));
+
     } catch (error) {
         console.error(error);
-        results.textContent = 'something went wrong.';
+        results.textContent = "Something went wrong.";
     }
 }
+
 
 import('./ai.js')
     .then(ai => ai.preload())
     .then(() => { document.getElementById('search').disabled = false; console.log('AI ready')})
     .catch(console.error);
+
+
+function restoreChat() {
+    const results = document.getElementById('AiResults');
+
+    if (!savedChat.length || !results) return;
+
+    results.hidden = false;
+    results.textContent = savedChat.map(message =>
+        (message.role === "user" ? "You: " : "Coolaura AI: ") + message.text
+    ).join("\n\n");
+}
+

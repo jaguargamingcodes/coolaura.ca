@@ -47,7 +47,6 @@ html {
 html, body {
     min-height: 100%;
     margin: 0;
-    user-select: none;
     text-align: center;
     position: relative;
 }
@@ -102,7 +101,7 @@ body {
     border: none;
     font-size: 2.5vmin;
     background-color: transparent;
-    background-image: linear-gradient(to right, rgb(0, 0, 255), rgb(0, 142, 142), rgb(0, 140, 0));
+    background-image: linear-gradient(to right, rgb(73, 73, 142), rgb(69, 137, 137), rgb(71, 141, 71));
     background-clip: text;
     color: transparent;
     caret-color: #333;
