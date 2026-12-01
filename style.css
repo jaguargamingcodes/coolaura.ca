@@ -133,13 +133,6 @@ body {
 }
 
 
-@font-face {
-    font-family: "Coolaura";
-    src: url("Coolaura.woff2") format("woff2");
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
 
 #slogan {
     font-family: "Didact Gothic";
