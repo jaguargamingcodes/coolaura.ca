@@ -281,6 +281,11 @@ body {
     background: rgba(0,0,0,0.2);
 }
 
+#Airesults pre code {
+    display: block;
+    color: rgba(128, 128, 128, 0.72);
+}
+
 @keyframes aiAppear {
     from {
         opacity: 0;

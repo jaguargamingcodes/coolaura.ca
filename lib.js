@@ -198,11 +198,12 @@ aura()
 
 
 async function askCoolaura() {
-    document.getElementById('ai_gap').hidden = false;
     const query = document.getElementById('search_input').value.trim();
     const results = document.getElementById('AiResults');
 
-    if (!query) return;
+    if (!query) {
+
+    } else {document.getElementById('ai_gap').hidden = false;}
 
     const history = savedChat.slice(-10);
 
@@ -219,11 +220,13 @@ async function askCoolaura() {
             import('https://esm.sh/dompurify')
         ]);
 
-        const DOMPurify = purifier.default || purifier;
+       const DOMPurify = purifier.default || purifier;
 
-        const answer = await ask(query, (partialAnswer) => {
-            results.textContent = partialAnswer;
-        }, history);
+const render = text => {
+    results.innerHTML = DOMPurify.sanitize(marked.parse(text));
+};
+
+const answer = await ask(query, render, history);
 
         savedChat.push({ role: "assistant", text: answer });
         saveChat();
