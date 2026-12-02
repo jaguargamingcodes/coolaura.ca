@@ -233,7 +233,7 @@ body {
 #AiResults::before {
     content: "✦ Coolaura AI";
     display: block;
-    color: #65dcca;
+    color: #65dcca87;
     font-size: 0.85em;
     font-weight: bold;
     letter-spacing: 0.08em;
@@ -292,7 +292,7 @@ body {
 
 #copyright {
     position: absolute;
-    bottom: 0vmin;
+    bottom: 1vmin;
     font-family:  'Didact Gothic';
     font-size: 2.5vmin;
     color: rgba(128, 128, 128, 0.154);
