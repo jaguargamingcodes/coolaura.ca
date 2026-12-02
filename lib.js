@@ -243,7 +243,7 @@ const answer = await ask(query, render, history);
 
 import('./ai.js')
     .then(ai => ai.preload())
-    .then(() => { document.getElementById('search').disabled = false; console.log('AI ready')})
+    .then(() => { document.getElementById('search').disabled = false; alert('AI ready')})
     .catch(console.error);
 
 
