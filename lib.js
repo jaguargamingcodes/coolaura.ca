@@ -13,6 +13,7 @@ function saveChat() {
 }
 
 
+
 if (localStorage.getItem('aura') === null) {
     localStorage.setItem('aura', 0)
 }

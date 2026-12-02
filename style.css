@@ -66,10 +66,10 @@ body {
 }
 
 #searchbar {
-    border: 3px solid rgba(255, 255, 255, 0.259);
+    border: 0.2vmin solid rgba(255, 255, 255, 0.259);
     width: 80vmin;
     height: 7vmin;
-    background-color: rgba(255, 255, 255, 0.767);
+    background-color: rgba(255, 255, 255, 0);
     padding: 1px;
     border-radius: 100vmin;
     align-items: center;
@@ -140,10 +140,10 @@ body {
 }
 
 #engine_container {
-    border: .5vmin solid rgba(255, 255, 255, 0.267);
+    border: .2vmin solid rgba(255, 255, 255, 0.267);
     width: 60vmin;
     height: 8vmin;
-    background-color: rgba(255, 255, 255, 0.659);
+    background-color: rgba(255, 255, 255, 0.19);
     padding: 1px;
     border-radius: 100vmin;
     align-items: center;
@@ -156,7 +156,7 @@ body {
 }
 
 .searchimgs {
-    background-color: rgba(254, 255, 255, 0.145);
+    background-color: rgba(254, 255, 255, 0);
     border-radius: 1vmin;
     width: 5vmin;
     height: 5vmin;
@@ -200,54 +200,92 @@ body {
     box-shadow: 0 0 3vmin 0.5vmin rgba(83, 255, 255, 0.697);
 }
 
+
 #AiResults {
-    text-align: left;
-    position: relative;
-    box-shadow: 0 0 3vmin 0.5vmin rgba(142, 142, 142, 0.314);
-    padding-bottom: 2vmin;
-    padding-top: 2vmin;
-    padding-left: 3vmin;
-    color:rgba(0, 0, 0, 0.658);
-    font-family: 'Didact Gothic';
-    min-height: 5vmin;
-    border: .5vmin solid rgba(255, 255, 255, 0.318);
-    width: 80vmin;
+    box-sizing: border-box;
+    width: min(82vmin, 900px);
     height: auto;
-    border-radius: 2vmin;
-    background-color: rgba(255, 255, 255, 0.67);
-    transition: height 0.3s
+    min-height: 8vmin;
+    margin: 3vmin auto;
+    padding: 3vmin 3.5vmin;
+
+    background: rgba(255, 255, 255, 0.09);
+    backdrop-filter: blur(25px);
+    -webkit-backdrop-filter: blur(25px);
+
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 2.5vmin;
+
+    box-shadow:
+        0 1vmin 4vmin rgba(0, 0, 0, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+
+    color: rgba(147, 147, 147, 0.88);
+    font-family: 'Didact Gothic', sans-serif;
+    font-size: clamp(15px, 1.6vmin, 21px);
+    line-height: 1.75;
+    text-align: left;
+
+    overflow-wrap: break-word;
+    animation: aiAppear 0.35s ease;
+}
+
+#AiResults::before {
+    content: "✦ Coolaura AI";
+    display: block;
+    color: #65dcca;
+    font-size: 0.85em;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    margin-bottom: 2vmin;
 }
 
 #AiResults p {
-    margin: 0.7em 0;
-}
-
-#AiResults ul,
-#AiResults ol {
-    padding-left: 2em;
-    margin: 0.7em 0;
-}
-
-#AiResults li {
-    margin: 0.3em 0;
+    margin: 1em 0;
 }
 
 #AiResults h1,
 #AiResults h2,
 #AiResults h3 {
-    margin: 0.8em 0;
+    color: #75dfd0;
+    line-height: 1.35;
+    margin: 1.2em 0 0.5em;
 }
 
 #AiResults strong {
+    color: #8de6dc;
     font-weight: bold;
+}
+
+#AiResults ul,
+#AiResults ol {
+    padding-left: 2em;
+    margin: 1em 0;
+}
+
+#AiResults li {
+    padding-left: 0.4em;
+    margin: 0.5em 0;
+}
+
+#AiResults code {
+    background: rgba(255,255,255,0.1);
+    padding: 0.2em 0.45em;
+    border-radius: 0.5em;
 }
 
 #AiResults pre {
     overflow-x: auto;
+    padding: 1em;
+    border-radius: 1em;
+    background: rgba(0,0,0,0.2);
 }
 
-#search:disabled {
-    background-color: gray;
-    opacity: 0.4;
-    cursor: wait;
+@keyframes aiAppear {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
 }
