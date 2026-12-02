@@ -198,6 +198,7 @@ aura()
 
 
 async function askCoolaura() {
+    console.log('Clicked')
     const query = document.getElementById('search_input').value.trim();
     const results = document.getElementById('AiResults');
 

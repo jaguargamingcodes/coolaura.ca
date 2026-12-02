@@ -6,33 +6,50 @@ import {
 let enginePromise = null;
 
 
+
 async function loadAI() {
+    const persistent = await navigator.storage.persist();
+console.log("Persistent storage granted:", persistent);
     if (!enginePromise) {
         enginePromise = (async () => {
             const gpu = await navigator.gpu?.requestAdapter();
             if (!gpu) throw new Error("WebGPU unavailable");
 
-            const f16 = gpu.features.has("shader-f16");
-            const powerful = (navigator.deviceMemory || 4) >= 8;
+            const models = prebuiltAppConfig.model_list;
+            const candidates = gpu.features.has("shader-f16")
+                ? [
+                    "Llama-3.2-1B-Instruct-q4f16_1-MLC",
+                    "Llama-3.2-1B-Instruct-q4f32_1-MLC"
+                  ]
+                : ["Llama-3.2-1B-Instruct-q4f32_1-MLC"];
 
-            const family = powerful
-                ? "SmolLM2-1.7B-Instruct"
-                : "Llama-3.2-1B-Instruct";
+            const model = candidates.find(id =>
+                models.some(m => m.model_id === id)
+            );
 
-            const format = f16 ? "q4f16_1" : "q4f32_1";
-            const model = `${family}-${format}-MLC`;
+            if (!model) throw new Error("No compatible model found");
 
-            console.log("Coolaura selected:", model);
+            console.log("Loading:", model);
 
-            return CreateMLCEngine(model);
+            return await CreateMLCEngine(model, {
+    appConfig: {
+        ...prebuiltAppConfig,
+        cacheBackend: "opfs"
+    },
+    initProgressCallback: p => {
+        console.log("AI loading:", p.progress, p.text);
+    }
+});
         })().catch(error => {
             enginePromise = null;
+            console.error("COOLAURA AI LOAD ERROR:", error);
             throw error;
         });
     }
 
     return enginePromise;
 }
+
 
 
  
