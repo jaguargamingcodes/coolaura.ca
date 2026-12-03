@@ -2,20 +2,35 @@ body {
     display: flex;
     justify-content: center;
     align-items: center;
-    background-image: url(404.png);
+    background-image: url(https://static.vecteezy.com/system/resources/thumbnails/066/662/033/small_2x/light-blue-abstract-background-with-smooth-gradient-blur-effect-ideal-for-branding-ui-design-or-world-creativity-and-innovation-day-visuals-with-a-modern-clean-and-elegant-digital-style-video.jpg);
     background-size: cover;
     background-repeat: no-repeat;
     background-position: center;
     background-attachment: fixed;
+    position: relative;
+    text-align: left
 }
 
-
-#title {
-    font-family: 'Didact Gothic';
-    color: rgba(77, 0, 0, 0.799);
-    text-shadow: .3vmin .3vmin rgb(255, 2, 2);
+#main {
     position: absolute;
-    top: 40vh;
-    font-size: 30vmin;
+    top: 20vh;
+    font-size: 20vmin;
+    font-family: monospace;
+    font-weight: 100;
+    left: 20vh;
+    color:rgba(0, 109, 219, 0.567);
+    text-shadow: 0 0 2vmin rgb(232, 241, 249),
+    0 0 4vmin rgb(180, 215, 255), 
+    0 0 8vmin rgb(121, 168, 249),0 0 4vmin rgb(130, 188, 255), 
+    0 0 8vmin rgb(71, 137, 251) ;
 }
 
+#header {
+    font-weight: 530;
+    color: rgba(78, 129, 146, 0.689);
+    position: absolute;
+    top: 51vh;
+    left: 20.5vh;
+    font-size: 5vmin;
+    font-family: 'Courier New', Courier, monospace;
+}
