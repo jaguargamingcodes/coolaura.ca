@@ -237,15 +237,20 @@ const answer = await ask(query, render, history);
     } catch (error) {
         console.error(error);
         results.textContent = "Something went wrong.";
+        alert(error)
     }
 }
 
 
 import('./ai.js')
     .then(ai => ai.preload())
-    .then(() => { document.getElementById('search').disabled = false; alert('AI ready')})
-    .catch(console.error);
-
+    .then(() => {
+        document.getElementById('search').disabled = false;
+    })
+    .catch(error => {
+        alert('Coolaura AI error:\n' + error.message);
+        console.error(error);
+    });
 
 function restoreChat() {
     const results = document.getElementById('AiResults');

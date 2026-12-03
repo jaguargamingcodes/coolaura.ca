@@ -13,7 +13,7 @@ console.log("Persistent storage granted:", persistent);
     if (!enginePromise) {
         enginePromise = (async () => {
             const gpu = await navigator.gpu?.requestAdapter();
-            if (!gpu) throw new Error("WebGPU unavailable");
+            if (!gpu) { throw new Error("WebGPU unavailable"); alert('NO web gpu!!!')};
 
             const models = prebuiltAppConfig.model_list;
             const candidates = gpu.features.has("shader-f16")
@@ -27,7 +27,7 @@ console.log("Persistent storage granted:", persistent);
                 models.some(m => m.model_id === id)
             );
 
-            if (!model) throw new Error("No compatible model found");
+            if (!model) { throw new Error("No compatible model found"); alert('NO compatible model :(') };
 
             console.log("Loading:", model);
 
@@ -44,6 +44,7 @@ console.log("Persistent storage granted:", persistent);
             enginePromise = null;
             console.error("COOLAURA AI LOAD ERROR:", error);
             throw error;
+            alert(error);
         });
     }
 
