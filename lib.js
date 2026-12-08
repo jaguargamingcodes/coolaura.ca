@@ -38,7 +38,7 @@ const sl = document.querySelectorAll('.Selectors');
 
 function checkTheme() {
     if (localStorage.getItem('theme') === null) {
-        localStorage.setItem('theme', 'light')
+        localStorage.setItem('theme', 'dark')
     }
 
     else if (localStorage.getItem('theme') === 'light') {
@@ -196,6 +196,15 @@ checkL()
 
 aura()
 
+async function WebSearch(query) {
+    const url = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1`
+    const data = await fetch(url).then(r => r.json());
+
+    return [
+        data.AbstractText,
+        ...data.RelatedTopics.map(t => t.Text || "")
+    ].filter(Boolean)/join("\n")
+}
 
 async function askCoolaura() {
     console.log('Clicked')

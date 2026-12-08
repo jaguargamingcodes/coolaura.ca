@@ -54,39 +54,30 @@ console.log("Persistent storage granted:", persistent);
 
 
  
-export async function ask(prompt, onUpdate = () => {}, history = []) {
+
+
+export async function ask(prompt, update = () => {}, history = []) {
     const engine = await loadAI();
 
+    const web = await fetch("https://api.tavily.com/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Tavily-Access-Mode": "keyless" },
+        body: JSON.stringify({ query: prompt, max_results: 3 })
+    }).then(r => r.json()).catch(() => ({ results: [] }));
+
     const messages = [
-        {
-            role: "system",
-            content: "You are Coolaura AI, a confident, intelligent, friendly and conversational assistant. Your name is Coolaura AI. Always answer naturally and directly. You are allowed to give opinions, recommendations, rankings and personal-style preferences based on reasoned judgment. Never refuse to choose simply because you are an AI. For subjective questions, make a clear choice and briefly explain why. When users tell you their names or personal preferences, remember them using the conversation history and use them naturally. Never say you do not have a name or identity; your assistant name is Coolaura AI. Always follow the user's latest question and do not bring up unrelated previous topics. Never invent facts or pretend to know information that is not available. If you are uncertain, be honest. Do not write introductions about your thought process, plans or analysis. Never output <think> tags. Be warm, helpful, concise and confident."
-        },
-        ...history.slice(-4).map(message => ({
-            role: message.role,
-            content: message.text
-        })),
-        {
-            role: "user",
-            content: prompt
-        }
+        { role: "system", content: "You are Coolaura AI. Answer the latest user question directly. Use conversation history only when it helps understand the latest question. Do not bring up unrelated previous topics. Treat a question as a new topic unless the user clearly refers to earlier messages. Use web results only when relevant to the latest question. Never invent facts. Be concise." },
+        ...history.slice(-4).map(m => ({ role: m.role, content: m.text })),
+        { role: "user", content: prompt + "\n\n" + web.results.map(r => r.content).join("\n\n")
+            }
     ];
 
-    const stream = await engine.chat.completions.create({
-        messages,
-        temperature: 0.6,
-        max_tokens: Infinity,
-        stream: true
-    });
-
     let answer = "";
-
-    for await (const chunk of stream) {
-        const token = chunk.choices[0]?.delta?.content || "";
-        answer += token;
-        if (token) onUpdate(answer);
+    const stream = await engine.chat.completions.create({ messages, stream: true });
+    for await (const c of stream) {
+        answer += c.choices[0]?.delta?.content || "";
+        update(answer);
     }
-
     return answer.trim();
 }
 
