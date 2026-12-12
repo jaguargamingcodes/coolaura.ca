@@ -1,3 +1,4 @@
+console.log("COOLAURA LIVE LIBRARY LOADED");
 function debugLog(message, type = "info") {
     const box = document.getElementById("debugContainer");
     if (!box) return;
