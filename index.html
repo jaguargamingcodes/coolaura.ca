@@ -22,7 +22,7 @@
         <img id="sIcon" src="Search_icon.png">
       </button>
     </div>
-    <div class="gap" id="ai_gap"hidden></div>
+    <div class="gap" id="ai_gap" hidden></div>
     <div id="AiResults" hidden ondblclick="document.getElementById('AiResults').hidden = true; document.getElementById('ai_gap').hidden = true;">
     </div>
     <div class="gap"></div>
@@ -35,19 +35,16 @@
       <div class="bar"></div>
       <img id="info" class="searchimgs" onclick="setPalette()" src="palette.png">
       <div class="bar"></div>
-    </div>
-    <div id="SelectorContainer">
-      <span onclick="Google()" class="Selectors" id="Google">Google</span>
-      <span onclick="Duck()" class="Selectors" id="Duckduckgo">Duckduckgo</span>
-      <span onclick="Bing()" class="Selectors" id="Bing">Bing</span>
-      <span onclick="Yahoo()" class="Selectors" id="Yahoo!">Yahoo!</span>
-      <span onclick="Yandex()" class="Selectors" id="Yandex">Yandex</span>
+      <img id="debug" class="searchimgs" onclick="debug()" src="debug.png">
+      <div class="bar"></div>
     </div>
   </div>
-  <p id="copyright">&copy 2026 Emad Mirza. All rights reserved.</p>
-  <script src="lib.js">
+  <p id="copyright">&copy; 2026 Emad Mirza. All rights reserved.</p>
+  <div id="debugContainer" onclick="document.getElementById('debugContainer').style.display = 'none'"></div>
+  <script type="module" src="lib.js">
   </script>
   <script type="module" src="ai.js"></script>
+  <script type="module" src="images.js"></script>
 </body>
 
 </html>

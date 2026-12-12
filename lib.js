@@ -1,3 +1,26 @@
+function debugLog(message, type = "info") {
+    const box = document.getElementById("debugContainer");
+    if (!box) return;
+
+    const line = document.createElement("code");
+    line.textContent = `[${new Date().toLocaleTimeString()}] [${type}] ${message}`;
+
+    box.appendChild(line);
+    box.scrollTop = box.scrollHeight;
+}
+
+window.debugLog = debugLog;
+
+window.addEventListener("error", (event) => {
+    debugLog(
+        `${event.message} (${event.filename}:${event.lineno}:${event.colno})`,
+        "ERROR"
+    );
+});
+
+window.addEventListener("unhandledrejection", (event) => {
+    debugLog(event.reason?.stack || event.reason?.message || String(event.reason), "ERROR");
+});
 
 let savedChat = [];
 
@@ -30,9 +53,6 @@ function plusAura() {
     console.log(aura)
 }
 
-if (localStorage.getItem('Search Engine') === null) {
-    localStorage.setItem('Search Engine', 'Google')
-}
 
 const sl = document.querySelectorAll('.Selectors');
 
@@ -132,49 +152,11 @@ function setPalette() {
     checkPalette();
 }
 
-function Google() {
-    localStorage.setItem('Search Engine', 'Google')
-}
 
-function Duck() {
-    localStorage.setItem('Search Engine', 'Duckduckgo')
-}
-
-function Bing() {
-    localStorage.setItem('Search Engine', 'Bing')
-}
-
-function Yahoo() {
-    localStorage.setItem('Search Engine', 'Yahoo!')
-}
-
-function Yandex() {
-    localStorage.setItem('Search Engine', 'Yandex')
-}
-
-function search() {
-    let query = document.getElementById('search_input').value
-    if (query.includes('https://') || query.includes('.')) {
-        document.location = query
-    }
-
-    if (localStorage.getItem('Search Engine') == 'Google') {
-        window.location = `https://google.com/search?q=${query}`
-    } else if (localStorage.getItem('Search Engine') == 'Duckduckgo') {
-        window.location = `https://duckduckgo.com/?q=${query}`
-    } else if (localStorage.getItem('Search Engine') == 'Bing') {
-        window.location = `https://bing.com/search?q=${query}`
-    } else if (localStorage.getItem('Search Engine') == 'Yahoo!') {
-        window.location = `https://yahoo.com/search?p=${query}`
-    } else if (localStorage.getItem('Search Engine') == 'Yandex') {
-        window.location = `https://yandex.com/search?text=${query}`
-    }
-}
 
 document.getElementById('search_input').addEventListener('keydown', (event) => {
     if (event.key === "Enter") {
-        event.preventDefault()
-        search()
+        askCoolaura()
     }
 }
     
@@ -208,7 +190,12 @@ async function WebSearch(query) {
 
 async function askCoolaura() {
     console.log('Clicked')
-    const query = document.getElementById('search_input').value.trim();
+    const query = document.getElementById("search_input").value.trim();
+
+if (query.toLowerCase().startsWith("/image ")) {
+    window.generateImage(query.slice(7).trim());
+    return;
+}
     const results = document.getElementById('AiResults');
 
     if (!query) {
@@ -272,3 +259,27 @@ function restoreChat() {
     ).join("\n\n");
 }
 
+function debug() {
+    document.getElementById('debugContainer').style.display = 'block';
+}
+window.askCoolaura = askCoolaura;
+window.saveChat = saveChat;
+window.aura = aura;
+window.plusAura = plusAura;
+
+window.checkTheme = checkTheme;
+window.checkL = checkL;
+window.toggleTheme = toggleTheme;
+window.toggleG = toggleG;
+
+window.checkWallpaper = checkWallpaper;
+window.setWP = setWP;
+
+window.checkPalette = checkPalette;
+window.setPalette = setPalette;
+
+window.bwT = bwT;
+window.WebSearch = WebSearch;
+window.askCoolaura = askCoolaura;
+window.restoreChat = restoreChat;
+window.debug = debug;
