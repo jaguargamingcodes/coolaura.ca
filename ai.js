@@ -162,7 +162,7 @@ export async function ask(prompt, update = () => {}, history = []) {
         const stream = await engine.chat.completions.create({
             messages,
             stream: true,
-            max_tokens: 9999,
+            max_tokens: Infinity,
             temperature: 0.6
         });
 

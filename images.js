@@ -1,5 +1,5 @@
 import { env } from "@xenova/transformers";
-import { generateImage, Txt2ImgWorkerClient } from "web-txt2img";
+import { Txt2ImgWorkerClient } from "web-txt2img";
 
 env.allowLocalModels = false;
 env.allowRemoteModels = true;
@@ -53,4 +53,3 @@ const { promise } = ai.generate({ prompt: enhancedPrompt });
     }
 };
 
-window.generateImage = generateImage;
