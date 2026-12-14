@@ -181,15 +181,17 @@ checkL()
 
 aura()
 
+
 async function WebSearch(query) {
-    const url = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1`
+    const url = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1`;
     const data = await fetch(url).then(r => r.json());
 
     return [
         data.AbstractText,
         ...data.RelatedTopics.map(t => t.Text || "")
-    ].filter(Boolean)/join("\n")
+    ].filter(Boolean).join("\n");
 }
+
 
 async function askCoolaura() {
     console.log('Clicked')
@@ -222,9 +224,7 @@ if (query.toLowerCase().startsWith("/image ")) {
 
        const DOMPurify = purifier.default || purifier;
 
-const render = text => {
-    results.innerHTML = DOMPurify.sanitize(marked.parse(text));
-};
+const render = text => results.textContent = text;
 
 const answer = await ask(query, render, history);
 
