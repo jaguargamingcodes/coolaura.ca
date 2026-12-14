@@ -1,3 +1,6 @@
+import themeL from "./themeL.png";
+import themeD from "./themeD.png";
+
 console.log("COOLAURA LIVE LIBRARY LOADED");
 function debugLog(message, type = "info") {
     const box = document.getElementById("debugContainer");
@@ -57,21 +60,20 @@ function plusAura() {
 
 const sl = document.querySelectorAll('.Selectors');
 
+
 function checkTheme() {
     if (localStorage.getItem('theme') === null) {
-        localStorage.setItem('theme', 'dark')
+        localStorage.setItem('theme', 'dark');
     }
 
-    else if (localStorage.getItem('theme') === 'light') {
-        document.getElementById('theme').setAttribute('src', 'themeL.png');
-        document.body.style.backgroundImage = 'linear-gradient(45deg, rgb(211, 255, 211), rgb(211, 211, 255))'
-    }
+    const light = localStorage.getItem('theme') === 'light';
+    document.getElementById('theme').src = light ? themeL : themeD;
 
-    else if (localStorage.getItem('theme') === 'dark') {
-        document.getElementById('theme').setAttribute('src', 'themeD.png')
-        document.body.style.backgroundImage = 'linear-gradient(45deg, rgb(26, 41, 26), rgb(22, 22, 42))'
-    }
+    document.body.style.backgroundImage = light
+        ? 'linear-gradient(45deg, rgb(211, 255, 211), rgb(211, 211, 255))'
+        : 'linear-gradient(45deg, rgb(26, 41, 26), rgb(22, 22, 42))';
 }
+
 
 function checkL() {
     if (localStorage.getItem('G') === null) {
