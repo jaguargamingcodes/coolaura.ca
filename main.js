@@ -2,9 +2,28 @@
 const input = document.getElementById("search_inpu");
 const messagesBox = document.getElementById("messages");
 const sendButton = document.getElementById("send");
+const counterElement = document.getElementById("counter");
 
 let ai;
 let history = [];
+
+function updateCounter() {
+    if (!counterElement) return;
+
+    if (localStorage.getItem("coolauraPremium") === "true") {
+        counterElement.textContent = "Unlimited messages";
+        return;
+    }
+
+    try {
+        const usage = JSON.parse(localStorage.getItem("usage")) || { count: 0 };
+        const remaining = Math.max(0, 100 - (usage.count || 0));
+
+        counterElement.textContent = `${remaining} messages left this week`;
+    } catch {
+        counterElement.textContent = "100 messages left this week";
+    }
+}
 
 function message() {
     const greetings = [
@@ -12,7 +31,7 @@ function message() {
         "What can I help with?",
         "What shall we do?",
         "How can I help you?",
-        "What's Up?",
+        "What's up?",
         "What's on your mind today?"
     ];
 
@@ -36,13 +55,21 @@ function moveDown() {
 
 async function sendMessage() {
     const query = input.value.trim();
-
     if (!query) return;
+
+    if (!window.canSend()) {
+        updateCounter();
+        addMessage("You've reached your weekly message limit. Upgrade to Premium for unlimited messages.", "aiMessage");
+        return;
+    }
 
     if (!ai) {
         addMessage("AI is still loading. Please try again.", "aiMessage");
         return;
     }
+
+    window.countMessage();
+    updateCounter();
 
     document.getElementById("Header").style.display = "none";
     document.getElementById("subHeader").style.display = "none";
@@ -90,10 +117,9 @@ async function sendMessage() {
 function togglePanel() {
     const panel = document.getElementById("panel");
     panel.hidden = !panel.hidden;
-    panel.style.opacity = '1';
 }
 
-function closepanel() {
+function closePanel() {
     document.getElementById("panel").hidden = true;
 }
 
@@ -102,6 +128,7 @@ async function unlock() {
     if (!password) return;
 
     const success = await window.unlockPremium?.(password);
+    updateCounter();
     alert(success ? "Premium unlocked!" : "Incorrect password.");
 }
 
@@ -112,7 +139,7 @@ input.addEventListener("keydown", event => {
 });
 
 document.getElementById("togglePanel").addEventListener("click", togglePanel);
-document.getElementById("closePanel").addEventListener("click", closepanel);
+document.getElementById("closePanel").addEventListener("click", closePanel);
 document.getElementById("premium").addEventListener("click", unlock);
 
 document.getElementById("clear").addEventListener("click", () => {
@@ -128,8 +155,8 @@ async function initialize() {
     ai = await import("./ai.js");
     await import("./images.js");
 
-    history = window.chatHistory.get();
-
+    history = window.chatHistory?.get() || [];
+    updateCounter();
     message();
 
     console.log("COOLAURA READY");
