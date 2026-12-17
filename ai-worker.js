@@ -10,43 +10,34 @@ function report(message, level = "info") {
 async function loadAI() {
     if (!modelPromise) {
         modelPromise = (async () => {
-            report("Loading Gemma 3 1B.");
+            const model = "HuggingFaceTB/SmolLM2-360M-Instruct";
 
             try {
                 report("Trying WebGPU.");
 
-                const ai = await pipeline(
-                    "text-generation",
-                    "onnx-community/gemma-3-1b-it-ONNX",
-                    {
-                        device: "webgpu",
-                        dtype: "q4",
-                        progress_callback: p => {
-                            if (p.status) report(p.status);
-                        }
+                const ai = await pipeline("text-generation", model, {
+                    device: "webgpu",
+                    dtype: "q4",
+                    progress_callback: p => {
+                        if (p.status) report(p.status);
                     }
-                );
+                });
 
-                report("Gemma loaded using WebGPU.");
+                report("SmolLM2 loaded with WebGPU.");
                 return ai;
-
             } catch (error) {
-                report(`WebGPU unavailable: ${error.message}`, "warn");
-                report("Trying WASM CPU.");
+                report(`WebGPU failed: ${error.message}`, "warn");
+                report("Trying WASM.");
 
-                const ai = await pipeline(
-                    "text-generation",
-                    "onnx-community/gemma-3-1b-it-ONNX",
-                    {
-                        device: "wasm",
-                        dtype: "q4",
-                        progress_callback: p => {
-                            if (p.status) report(p.status);
-                        }
+                const ai = await pipeline("text-generation", model, {
+                    device: "wasm",
+                    dtype: "q4",
+                    progress_callback: p => {
+                        if (p.status) report(p.status);
                     }
-                );
+                });
 
-                report("Gemma loaded using WASM.");
+                report("SmolLM2 loaded with WASM.");
                 return ai;
             }
         })().catch(error => {
@@ -60,8 +51,6 @@ async function loadAI() {
 
 self.onmessage = async ({ data }) => {
     try {
-        report(`Received ${data.type} request.`);
-
         const ai = await loadAI();
 
         if (data.type === "load") {
@@ -69,7 +58,9 @@ self.onmessage = async ({ data }) => {
             return;
         }
 
-        const conversation = (data.history || [])
+        const history = Array.isArray(data.history) ? data.history : [];
+
+        const conversation = history
             .filter(item => item.text?.trim())
             .map(item => ({
                 role: item.role === "assistant" ? "assistant" : "user",
@@ -84,7 +75,7 @@ self.onmessage = async ({ data }) => {
         const messages = [
             {
                 role: "system",
-                content: "You are Coolaura, a friendly, intelligent and confident assistant. Give clear, natural answers."
+                content: "You are Coolaura, a friendly, intelligent assistant. Be natural, clear, concise, and confident. Answer the user's actual question."
             },
             ...conversation
         ];
@@ -102,7 +93,10 @@ self.onmessage = async ({ data }) => {
                 skip_prompt: true,
                 callback_function: chunk => {
                     answer += chunk;
-                    self.postMessage({ id: data.id, chunk: answer });
+                    self.postMessage({
+                        id: data.id,
+                        chunk: answer
+                    });
                 }
             })
         });
@@ -121,7 +115,7 @@ self.onmessage = async ({ data }) => {
     } catch (error) {
         const message = error?.stack || String(error);
 
-        report(`AI ERROR: ${message}`, "error");
+        report(message, "error");
 
         self.postMessage({
             id: data.id,
