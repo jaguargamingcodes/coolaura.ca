@@ -1,16 +1,12 @@
 
 function message() {
-    const greetings = [
+    document.getElementById('Header').textContent = [
         'Where should we start?',
         'What can I help with?',
         'What shall we do?',
         'How can I help you?',
-        "What's Up?",
         "What's on your mind today?"
-    ];
-
-    document.getElementById('Header').textContent =
-        greetings[Math.floor(Math.random() * greetings.length)];
+    ][Math.floor(Math.random() * 5)];
 }
 
 message();
@@ -150,3 +146,12 @@ window.togglePanel = togglePanel;
 function closepanel() {
     document.getElementById('panel').hidden = true;
 }
+
+window.togglePanel = function() {
+    const panel = document.getElementById('panel');
+    panel.hidden = !panel.hidden;
+};
+
+window.closepanel = function() {
+    document.getElementById('panel').hidden = true;
+};
