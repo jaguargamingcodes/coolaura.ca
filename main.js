@@ -90,6 +90,7 @@ async function sendMessage() {
 function togglePanel() {
     const panel = document.getElementById("panel");
     panel.hidden = !panel.hidden;
+    panel.style.opacity = '1';
 }
 
 function closepanel() {
