@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -12,63 +13,30 @@
 </head>
 
 <body>
-  <!DOCTYPE html>
-<html lang="en">
+  <button id="togglePanel" onclick="togglePanel()">
+    <img id="tsIMG" src="panel.svg" alt="Panel">
+  </button>
 
-<head>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Didact+Gothic&display=swap" rel="stylesheet">
-  <meta charset="UTF-8">
-  <title>New Tab</title>
-  <link rel="stylesheet" href="style.css">
-  <link rel="icon" href="favicon.png">
-</head>
-
-<body>
-  <button id="togglePanel" onclick="togglePanel()"><image id="tsIMG" src='panel.svg'></image></image></button>
   <aside id="panel" hidden>
     <button id="closePanel" onclick="closepanel()">✕</button>
-    <p id="logotitle">✦ Coolaura AI </p>
+    <p id="logotitle">✦ Coolaura AI</p>
     <div class="bar"></div>
     <p id="counter"></p>
-    <button id="clear" onclick="window.chatHistory.clear();">Clear Saved Shat</button>
+    <button id="clear" onclick="window.chatHistory.clear()">Clear Saved Chat</button>
     <div class="bar"></div>
     <button id="premium" onclick="unlock()">Upgrade to Premium</button>
   </aside>
+
   <h1 id="Header"></h1>
   <h1 id="subHeader">One prompt. Many Answers.</h1>
   <div id="messages"></div>
+
   <div id="AI_BAR">
     <input type="text" id="search_inpu" placeholder="Ask Coolaura...">
     <button id="send">&#10022;</button>
   </div>
-  <script type="module" src="lib.js">
-  </script>
-  <script type="module" src="ai.js"></script>
-  <script type="module" src="images.js"></script>
-  <script src="main.js"></script>
-</body>
 
-</html>
-  <aside id="panel" hidden>
-    <button id="closePanel" onclick="closepanel()">✕</button>
-    <p id="logotitle">✦ Coolaura AI </p>
-    <div class="bar"></div>
-    <p id="counter"></p>
-    <button id="clear" onclick="window.chatHistory.clear();">Clear Saved Shat</button>
-    <div class="bar"></div>
-    <button id="premium" onclick="unlock()">Upgrade to Premium</button>
-  </aside>
-  <h1 id="Header"></h1>
-  <h1 id="subHeader">One prompt. Many Answers.</h1>
-  <div id="messages"></div>
-  <div id="AI_BAR">
-    <input type="text" id="search_inpu" placeholder="Ask Coolaura...">
-    <button id="send" onclick="sendMessage()">&#10022;</button>
-  </div>
-  <script type="module" src="lib.js">
-  </script>
+  <script type="module" src="lib.js"></script>
   <script type="module" src="ai.js"></script>
   <script type="module" src="images.js"></script>
   <script src="main.js"></script>
