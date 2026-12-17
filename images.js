@@ -1,3 +1,4 @@
+
 import { env } from "@xenova/transformers";
 import { Txt2ImgWorkerClient } from "web-txt2img";
 
@@ -23,7 +24,7 @@ function log(message, type = "INFO") {
 log("Image generation module initialized.");
 
 window.generateImage = async prompt => {
-    const results = document.getElementById("AiResults");
+    const results = document.getElementById("messages");
 
     if (!prompt) {
         log("Empty image prompt.", "WARN");
@@ -37,8 +38,12 @@ window.generateImage = async prompt => {
 
     generating = true;
 
-    results.hidden = false;
-    results.textContent = "Generating image...";
+    const status = document.createElement("div");
+    status.className = "aiMessage";
+    status.textContent = "Generating image...";
+    results.appendChild(status);
+
+    results.scrollTop = results.scrollHeight;
 
     log(`Image generation requested: ${prompt}`);
 
@@ -61,7 +66,6 @@ window.generateImage = async prompt => {
             }
 
             ready = true;
-
             log("SD-Turbo is ready.");
         }
 
@@ -88,20 +92,24 @@ distorted elements, inconsistent lighting, and unwanted details.
             throw new Error(result.message);
         }
 
-        results.innerHTML = "";
+        status.remove();
 
         const img = document.createElement("img");
-
         img.src = URL.createObjectURL(result.blob);
         img.style.width = "100%";
         img.style.borderRadius = "4vmin";
 
-        results.appendChild(img);
+        const imageMessage = document.createElement("div");
+        imageMessage.className = "aiMessage";
+        imageMessage.appendChild(img);
+
+        results.appendChild(imageMessage);
+        results.scrollTop = results.scrollHeight;
 
         log("Image generation completed successfully.");
 
     } catch (error) {
-        results.textContent = error.message;
+        status.textContent = "Image generation failed: " + error.message;
         log(`Image generation failed: ${error.stack || error}`, "ERROR");
 
     } finally {

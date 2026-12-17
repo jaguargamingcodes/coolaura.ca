@@ -1,339 +1,280 @@
-#ap {
-    opacity: 0;
-    position: absolute;
-    top: 0;
-    left: 3vmin;
-    font-family:  'Didact Gothic';
-    font-size: 2.5vmin;
-    color: rgba(128, 128, 128, 0.504);
-}
-
-#logo {
-    width: 50vmin;
-    height: 8min;
-    align-self: center;
-    display: block;
-    margin: 0 auto;
-    cursor: pointer;
-}
-
-.gap {
-    height: 4vmin;
-}
-
-#main_container {
-    width: 100vw;
-    display: grid;
-    place-items: center;
-    top: 20vh;
-    align-content: center;
-    align-self: center;
-}
-
-html {
-    min-height: 100%;
-    background: linear-gradient(
-        45deg,
-        rgb(224, 255, 224),
-        rgb(211, 241, 255)
-    );
-    background-attachment: fixed;
-    background-position: center;
-    background-size: cover;
-}
-
-html, body {
-    min-height: 100%;
-    margin: 0;
-    text-align: center;
-    position: relative;
-}
-
 body {
-    min-height: 100vh;
-    height: auto;
+  font-family: 'Didact Gothic';
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background-image: url(bg.png);
+  position: relative;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-color: #070714;
+  background-image:
+    radial-gradient(circle at 20% 25%, rgba(124, 58, 237, 0.42) 0%, transparent 45%),
+    radial-gradient(circle at 80% 30%, rgba(37, 99, 235, 0.35) 0%, transparent 50%),
+    radial-gradient(circle at 50% 85%, rgba(79, 70, 229, 0.3) 0%, transparent 55%),
+    radial-gradient(rgba(182, 220, 255, 0) 1px, transparent);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px;
+}
 
+html,
+body {
+  min-height: 100%;
+  margin: 0;
+}
+
+#Header {
+  position: absolute;
+  font-size: 7vmin;
+  font-family: 'Didact Gothic';
+  font-weight: 900;
+  color: rgba(192, 255, 249, 0.865);
+  top: 25vmin;
+
+    animation-name: glowEnd;
+    animation-duration: 2s;
+    transition: text-shadow 1s;
+
+}
+
+#panel {
+  font-size: 2.5vmin;
+  color: rgba(216, 255, 249, 0.684);
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 30vmin;
+  height: 100vh;
+  background-color: #fefcfc27;
+  box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+  padding: 24px;
+  z-index: 1000;
+  border-top-right-radius: 3vmin;
+  border-bottom-right-radius: 3vmin;
+  backdrop-filter: blur(3vmin);
+  border: 0.25vmin solid rgba(255, 255, 255, 0.188);
+  opacity: 0;
+  transition: opacity 1s;
+}
+
+#logotitle {
+  font-size: 2.7vmin;
+  color: rgb(166, 255, 236);
+}
+
+* {
+  box-sizing: border-box;
+  font-size: 2.5vmin;
+}
+
+#symbol {
+  font-size: 10vmin;
+  z-index: 100000;
+  position: absolute;
+  top: 10vmin;
+  color: rgba(255, 255, 255, 0.625);
+}
+
+@keyframes glowEnd {
+  from {
+      text-shadow:
+    0 0 5px #ffffff,
+    0 0 10px #ffffff,
+    0 0 20px #00c8ff,
+    0 0 40px #00ddff,
+    0 0 80px #00ffc3;
+  } to {
+    text-shadow: none;
+    color: rgb(195, 255, 244);
+  }
+}
+
+#Header:hover {
+        text-shadow:
+    0 0 5px #ffffffaa,
+    0 0 10px #ffffff80,
+    0 0 20px #00c8ff75,
+    0 0 40px #00ddff73,
+    0 0 80px #00ffc37a;
+}
+
+#AI_BAR {
+  top: 50vmin;
+  position: fixed;
+  width: 85vmin;
+  height: 13.5vmin;
+  background-color: rgba(136, 136, 136, 0.33);
+  border-radius: 2.2vmin;
+  backdrop-filter: blur(3vmin);
+  border: 0.4vmin solid rgba(123, 123, 123, 0.388);
+  transition: box-shadow 0.6s, top, .5s;
+}
+
+#subHeader {
+  position: absolute;
+  top: 40vmin;
+  font-size: 3vmin;
+  color: rgba(255, 255, 255, 0.309);
+}
+
+#AI_BAR:hover {
+  box-shadow: 
+   0 1vmin 5px #004cff11,
+    0 2vmin 10px #ffffff2c,
+    0 3vmin 20px #4400ff20,
+    0 4vmin 40px #0015ff29,
+    0 5vmin 80px #2600ff27;
+}
+
+#send {
+  color: white;
+  position: absolute;
+  bottom: 1vmin;
+  right: 1vmin;
+  width: 5vmin;
+  height: 5vmin;
+  border-radius: 100vmin;
+  outline: none;
+  border: 0.2vmin solid rgba(255, 255, 255, 0.289);
+  font-size: 3.5vmin;
+  background-color: #8effe387;
+  transition: box-shadow .5s, background-color .5s
+}
+
+#send:hover {
+  color: white;
+  position: absolute;
+  bottom: 1vmin;
+  right: 1vmin;
+  width: 5vmin;
+  height: 5vmin;
+  border-radius: 100vmin;
+  outline: none;
+  border: 0.2vmin solid rgba(255, 255, 255, 0.289);
+  font-size: 3.5vmin;
+  background-color: #8ee7ffc7;
+  box-shadow: 
+   0 0vmin 5px #00f2ffe5,
+    0 0vmin 10px #ffffffd3,
+    0 0vmin 20px #00fffb8d,
+    0 0vmin 40px #0091ffca,
+    0 0vmin 80px #008cffce;
+}
+
+button {
+  cursor: pointer;
+}
+
+#search_inpu {
+  width: 84vmin;
+  height: 5vmin;
+  outline: none;
+  border: none;
+  background: transparent;
+  color: rgb(106, 134, 142);
+  padding-left: 2vmin;
+  padding-top: 2vmin;
+  font-family: didact gothic;
+  font-size: 2.3vmin;
+}
+
+#messages {
+  position: fixed;
+    top: 5vmin;
+    width: 85%;
+    height: 75vh;
+    overflow-y: auto;
     display: flex;
-    justify-content: center;
-    align-items: center;
     flex-direction: column;
-
-    background: transparent;
-    align-content: center;
-    align-self: center;
-}
-
-#searchbar {
-    border: 0.2vmin solid rgba(255, 255, 255, 0.259);
-    width: 80vmin;
-    height: 7vmin;
-    background-color: rgba(255, 255, 255, 0);
-    padding: 1px;
-    border-radius: 100vmin;
-    align-items: center;
-    justify-content: center;
-    display: flex;
-    position: relative;
-    box-shadow: 0px 10px 10px -3px rgba(132, 132, 132, 0.2);
-    background-repeat: no-repeat;
-    background-size: cover;
-    background-position: center;
-    transition: background-color .3s, box-shadow .3s;
-}
-
-#searchbar:hover {
-    backdrop-filter: blur(2vmin);
-    background-color: #00000000;
-    box-shadow: 0 0 3vmin 0.5vmin rgba(142, 141, 141, 0.255);
-}
-
-
-
-#search_input {
-    padding-left: 2vmin;
-    width: 70vmin;
-    height: 3vmin;
-    position: absolute;
-    left: 1.5vmin;
-    outline: none;
-    border: none;
-    font-size: 2.5vmin;
-    background-color: transparent;
-    background-image: linear-gradient(to right, rgb(73, 73, 142), rgb(69, 137, 137), rgb(71, 141, 71));
-    background-clip: text;
-    color: transparent;
-    caret-color: #333;
-    font-family: "Didact Gothic";
-}
-
-#search {
-    width: 6.5vmin;
-    height: 6.5vmin;
-    border-radius: 100vmin;
-    border: none;
-    position: absolute;
-    right: 0.5vmin;
-    background-color: rgba(231, 231, 231, 0.439);
-    background-position: center;
-    background-repeat: no-repeat;
-    background-size: contain;
-    cursor: pointer;
-    transition: background-color .3s, box-shadow .3s;
-}
-
-#sIcon {
-    width: 4.5vmin;
-    height: 4.5vmin;
-    position: absolute;
-    top: 1vmin;
-    right: 1vmin;
-}
-
-
-
-#slogan {
-    font-family: "Didact Gothic";
-    font-size: 2.5vmin;
-    color: rgba(73, 147, 135, 0.764);
-}
-
-#engine_container {
-    border: .2vmin solid rgba(255, 255, 255, 0.267);
-    width: 60vmin;
-    height: 8vmin;
-    background-color: rgba(255, 255, 255, 0.19);
-    padding: 1px;
-    border-radius: 100vmin;
-    align-items: center;
-    justify-content: center;
-    display: flex;
-    position: relative;
-    box-shadow: 0px 10px 10px -3px rgba(132, 132, 132, 0.2);
-    align-self: center;
     gap: 2vmin;
+    padding: 2vmin;
+    background-color: transparent;
+
 }
 
-.searchimgs {
-    background-color: rgba(254, 255, 255, 0);
-    border-radius: 1vmin;
-    width: 5vmin;
-    height: 5vmin;
-    cursor: pointer;
-    transition: background-color .3s, box-shadow .3s;
+.userMessage {
+  border-bottom-left-radius: 1.5vmin;
+  border-top-left-radius: 1.5vmin;
+  border-top-right-radius: 1.5vmin;
+  color: white;
+  padding: 1.5vmin;
+  background-color: rgba(0, 255, 204, 0.239);
+  align-self: flex-end;
+  backdrop-filter: blur(3vmin);
+  font-size: 2.5vmin;
+}
+
+#search_inpu::placeholder {
+  color: rgba(219, 255, 250, 0.262);
+}
+
+.aiMessage {
+  font-size: 2.5vmin;
+  color: rgba(255, 255, 255, 0.623);
+  max-width: 60vmin;
+}
+
+#tsIMG {
+  width: 4vmin;
+  height: 4vmin;
+  filter: brightness(250%);
+  position: fixed;
+  top: 2vmin;
+  left: 2vmin;
+}
+
+#togglePanel {
+  background-color: transparent;
+  border: none;
+  position: absolute;
 }
 
 .bar {
-    height: 6vmin;
-    width: 0.3vmin;
-    background-color: #3333332d;
-    border-radius: 100vmin;
+  width: 20vmin;
+  height: 0.2vmin;
+  background-color: #78a2ad84;
+  margin: 2vmin;
 }
 
-
-.Selectors {
-    display: inline-block !important;
-    font-weight: bold;
-    font-size: 3vmin;
-    color: rgba(73, 147, 144, 0.456);
-    margin-top: 2vmin;
-    font-family: 'Didact Gothic';
-    margin-left: 1vmin;
-    margin-right: 1vmin;
-    cursor: pointer;
+#clear {
+  padding: 1vmin;
+  border: none;
+  background-color: rgba(64, 224, 195, 0.284);
+  color: white;
+  border-radius: 2vmin;
+  font-family: didact gothic;
 }
 
-#selectorContainer {
-    display: inline-block !important;
+#premium {
+  padding: 1vmin;
+  border: none;
+  background-color: rgba(64, 224, 221, 0.513);
+  color: white;
+  border-radius: 2vmin;
+  font-family: didact gothic;
+    transition: box-shadow .5s, background-color .5s;
 }
 
-#search:hover {
-    backdrop-filter: blur(2vmin);
-    background-color: #bffdf6ac;
-    box-shadow: 0 0 3vmin 0.5vmin rgba(142, 141, 141, 0.255);
+#premium:hover {
+   box-shadow: 
+   0 0vmin 5px #00f2ffe5,
+    0 0vmin 10px #ffffffd3,
+    0 0vmin 20px #00fffb8d,
+    0 0vmin 40px #0091ffca,
+    0 0vmin 80px #008cffce;
+    background-color: #00fff29f;
 }
 
-.searchimgs:hover {
-    backdrop-filter: blur(2vmin);
-    background-color: #bffdf6ac;
-    box-shadow: 0 0 3vmin 0.5vmin rgba(83, 255, 255, 0.697);
-}
-
-
-#AiResults {
-    box-sizing: border-box;
-    width: min(82vmin, 900px);
-    height: auto;
-    min-height: 8vmin;
-    margin: 3vmin auto;
-    padding: 3vmin 3.5vmin;
-
-    background-image: linear-gradient(40deg, rgb(97, 97, 137), rgb(67, 90, 90), rgb(76, 100, 76));
-    background-clip: text;
-    color: transparent;
-    backdrop-filter: blur(25px);
-    -webkit-backdrop-filter: blur(25px);
-
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 2.5vmin;
-
-    box-shadow:
-        0 1vmin 4vmin rgba(0, 0, 0, 0.16),
-        inset 0 1px 0 rgba(255, 255, 255, 0.12);
-
-    font-family: 'Didact Gothic', sans-serif;
-    font-size: clamp(15px, 1.6vmin, 21px);
-    line-height: 1.75;
-    text-align: left;
-
-    overflow-wrap: break-word;
-    animation: aiAppear 0.35s ease;
-}
-
-#AiResults::before {
-    content: "✦ Coolaura AI";
-    display: block;
-    color: #44a89987;
-    font-size: 0.85em;
-    font-weight: bold;
-    letter-spacing: 0.08em;
-    margin-bottom: 2vmin;
-}
-
-#AiResults p {
-    margin: 1em 0;
-}
-
-#AiResults h1,
-#AiResults h2,
-#AiResults h3 {
-    color: #407b73;
-    line-height: 1.35;
-    margin: 1.2em 0 0.5em;
-}
-
-#AiResults strong {
-    color: #446e69;
-    font-weight: bold;
-}
-
-#AiResults ul,
-#AiResults ol {
-    padding-left: 2em;
-    margin: 1em 0;
-}
-
-#AiResults li {
-    padding-left: 0.4em;
-    margin: 0.5em 0;
-}
-
-#AiResults code {
-    background: rgba(255,255,255,0.1);
-    padding: 0.2em 0.45em;
-    border-radius: 0.5em;
-}
-
-#AiResults pre {
-    overflow-x: auto;
-    padding: 1em;
-    border-radius: 1em;
-    background: rgba(0, 0, 0, 0.561);
-}
-
-#Airesults pre code {
-    display: block;
-    color: rgba(128, 128, 128, 0.72);
-}
-
-@keyframes aiAppear {
-    from {
-        opacity: 0;
-    }
-    to {
-        opacity: 1;
-    }
-}
-
-#copyright {
-    font-family:  'Didact Gothic';
-    font-size: 2.5vmin;
-    color: rgba(128, 128, 128, 0.154);
-}
-
-#search:disabled {
-    cursor: wait;
-    background-color: #505050;
-    opacity: .4;
-}
-
-#debugContainer {
-    overflow-y: auto;
-    box-sizing: border-box;
-    width: 70vw;
-    height: 50vh;
-    min-height: 10vh;
-    min-height: 8vmin;
-    margin: 3vmin auto;
-    padding: 3vmin 3.5vmin;
-    color: rgba(255, 255, 255, 0.474);
-    backdrop-filter: blur(25px);
-    -webkit-backdrop-filter: blur(25px);
-
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 2.5vmin;
-
-    box-shadow:
-        0 1vmin 4vmin rgba(0, 0, 0, 0.16),
-        inset 0 1px 0 rgba(255, 255, 255, 0.12);
-
-    font-family: 'Didact Gothic', sans-serif;
-    font-size: 2vmin;
-    line-height: 1.75;
-    text-align: left;
-
-    overflow-wrap: break-word;
-    animation: aiAppear 0.35s ease;
-    
-    overflow-wrap: anywhere;
-    display: none;
+#closePanel {
+  position: absolute;
+  right: 1vmin;
+  border-radius: 100vmin;
+  color: white;
+  border: none;
+  height: 4vmin;
+  width: 4vmin;
+  background-color: #00ddff41;
 }
