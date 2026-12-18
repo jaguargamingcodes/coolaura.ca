@@ -34,9 +34,9 @@ body {
   color: rgba(192, 255, 249, 0.865);
   top: 25vmin;
 
-    animation-name: glowEnd;
-    animation-duration: 2s;
-    transition: text-shadow 1s;
+  animation-name: glowEnd;
+  animation-duration: 2s;
+  transition: text-shadow 1s;
 
 }
 
@@ -80,20 +80,22 @@ body {
 
 @keyframes glowEnd {
   from {
-      text-shadow:
-    0 0 5px #ffffff,
-    0 0 10px #ffffff,
-    0 0 20px #00c8ff,
-    0 0 40px #00ddff,
-    0 0 80px #00ffc3;
-  } to {
+    text-shadow:
+      0 0 5px #ffffff,
+      0 0 10px #ffffff,
+      0 0 20px #00c8ff,
+      0 0 40px #00ddff,
+      0 0 80px #00ffc3;
+  }
+
+  to {
     text-shadow: none;
     color: rgb(195, 255, 244);
   }
 }
 
 #Header:hover {
-        text-shadow:
+  text-shadow:
     0 0 5px #ffffffaa,
     0 0 10px #ffffff80,
     0 0 20px #00c8ff75,
@@ -121,8 +123,8 @@ body {
 }
 
 #AI_BAR:hover {
-  box-shadow: 
-   0 1vmin 5px #004cff11,
+  box-shadow:
+    0 1vmin 5px #004cff11,
     0 2vmin 10px #ffffff2c,
     0 3vmin 20px #4400ff20,
     0 4vmin 40px #0015ff29,
@@ -156,8 +158,8 @@ body {
   border: 0.2vmin solid rgba(255, 255, 255, 0.289);
   font-size: 3.5vmin;
   background-color: #8ee7ffc7;
-  box-shadow: 
-   0 0vmin 5px #00f2ffe5,
+  box-shadow:
+    0 0vmin 5px #00f2ffe5,
     0 0vmin 10px #ffffffd3,
     0 0vmin 20px #00fffb8d,
     0 0vmin 40px #0091ffca,
@@ -183,15 +185,15 @@ button {
 
 #messages {
   position: fixed;
-    top: 5vmin;
-    width: 85%;
-    height: 75vh;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 2vmin;
-    padding: 2vmin;
-    background-color: transparent;
+  top: 5vmin;
+  width: 85%;
+  height: 75vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2vmin;
+  padding: 2vmin;
+  background-color: transparent;
 
 }
 
@@ -255,17 +257,17 @@ button {
   color: white;
   border-radius: 2vmin;
   font-family: didact gothic;
-    transition: box-shadow .5s, background-color .5s;
+  transition: box-shadow .5s, background-color .5s;
 }
 
 #premium:hover {
-   box-shadow: 
-   0 0vmin 5px #00f2ffe5,
+  box-shadow:
+    0 0vmin 5px #00f2ffe5,
     0 0vmin 10px #ffffffd3,
     0 0vmin 20px #00fffb8d,
     0 0vmin 40px #0091ffca,
     0 0vmin 80px #008cffce;
-    background-color: #00fff29f;
+  background-color: #00fff29f;
 }
 
 #closePanel {
@@ -278,3 +280,114 @@ button {
   width: 4vmin;
   background-color: #00ddff41;
 }
+
+#voice {
+  color: white;
+  position: absolute;
+  bottom: 1vmin;
+  right: 7vmin;
+  width: 5vmin;
+  height: 5vmin;
+  border-radius: 100vmin;
+  outline: none;
+  border: 0.2vmin solid rgba(255, 255, 255, 0.289);
+  font-size: 2.5vmin;
+  background-color: #8effe387;
+  transition: box-shadow .5s, background-color .5s
+}
+
+
+#voice:hover {
+  color: white;
+  position: absolute;
+  bottom: 1vmin;
+  right: 7vmin;
+  width: 5vmin;
+  height: 5vmin;
+  border-radius: 100vmin;
+  outline: none;
+  border: 0.2vmin solid rgba(255, 255, 255, 0.289);
+  font-size: 2.5vmin;
+  background-color: #8ee7ffc7;
+  box-shadow:
+    0 0vmin 5px #00f2ffe5,
+    0 0vmin 10px #ffffffd3,
+    0 0vmin 20px #00fffb8d,
+    0 0vmin 40px #0091ffca,
+    0 0vmin 80px #008cffce;
+}
+
+#overlay {
+  width: 100%;
+  height: 100dvh;
+  padding: 5vmin;
+  box-sizing: border-box;
+  z-index: 9999999999999999999999999999;
+  background-color: rgba(0, 0, 0, 0.279);
+  backdrop-filter: blur(3vmin);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.orb {
+  width: 30vmin;
+  height: 30vmin;
+  background-image: url(orb.gif);
+  border-radius: 200vmin;
+  box-shadow:
+    0 0 6vmin rgba(56, 248, 245, 0.5),
+    inset 0 0 4vmin rgba(255, 255, 255, 0.8),
+    inset -2vmin -2vmin 5vmin rgba(30, 118, 138, 0.8);
+  animation: orb-morph 1s ease-in-out infinite alternate;
+}
+
+@keyframes orb-morph {
+  0% {
+
+    transform: scale(0.95);
+  }
+
+  100% {
+    transform: scale(1.05);
+  }
+}
+
+#toggleVoice {
+  margin-top: 4vmin;
+  color: white;
+  width: 7vmin;
+  height: 7vmin;
+  border-radius: 100vmin;
+  outline: none;
+  border: 0.2vmin solid rgba(255, 255, 255, 0.289);
+  font-size: 3.5vmin;
+  background-color: #00ffc35b;
+  transition: box-shadow .5s, background-color .5s
+}
+
+#toggleVoice:hover {
+    margin-top: 4vmin;
+  color: white;
+  width: 7vmin;
+  height: 7vmin;
+  border-radius: 100vmin;
+  outline: none;
+  border: 0.2vmin solid rgba(255, 255, 255, 0.289);
+  font-size: 3.5vmin;
+  background-color: #8ee7ffc7;
+  box-shadow:
+    0 0vmin 5px #00f2ffe5,
+    0 0vmin 10px #ffffffd3,
+    0 0vmin 20px #00fffb8d,
+    0 0vmin 40px #0091ffca,
+    0 0vmin 80px #008cffce;
+}
+
+#overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+}
+

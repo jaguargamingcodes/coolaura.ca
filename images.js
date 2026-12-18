@@ -1,5 +1,5 @@
 
-import { env } from "@xenova/transformers";
+import { env } from "@huggingface/transformers";
 import { Txt2ImgWorkerClient } from "web-txt2img";
 
 env.allowLocalModels = false;
