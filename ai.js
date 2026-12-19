@@ -8,8 +8,7 @@ let nextId = 0;
 const pending = new Map();
 
 function log(message, type = "INFO") {
-    if (window.debugLog) window.debugLog(message, type);
-    else console.log(`[AI] ${message}`);
+    console.log(`[COOLAURA AI] [${type}] ${message}`);
 }
 
 log("AI worker created.");
@@ -28,7 +27,6 @@ worker.onmessage = ({ data }) => {
 
     if (data.chunk !== undefined) {
         task.update(data.chunk);
-        task.received = true;
     }
 
     if (data.done || data.error) {
@@ -47,39 +45,39 @@ worker.onmessage = ({ data }) => {
 
 worker.onerror = event => {
     log(`Worker crashed: ${event.message}`, "ERROR");
+
     pending.forEach(task => {
         clearTimeout(task.timer);
         task.reject(new Error(event.message || "Worker crashed."));
     });
+
     pending.clear();
 };
 
-worker.onmessageerror = () => log("Worker message error.", "ERROR");
+worker.onmessageerror = () => {
+    log("Worker message could not be read.", "ERROR");
+};
 
 function send(type, options = {}, update = () => {}) {
     return new Promise((resolve, reject) => {
         const id = ++nextId;
 
-        const task = {
-            resolve,
-            reject,
-            update,
-            received: false,
-            timer: setTimeout(() => {
-                pending.delete(id);
-                log(`${type} stuck. No completion received.`, "ERROR");
-                reject(new Error("AI stopped responding. Check the worker."));
-            }, 180000)
-        };
+        const timer = setTimeout(() => {
+            pending.delete(id);
+            log(`${type} timed out after 180 seconds.`, "ERROR");
+            reject(new Error("AI request timed out."));
+        }, 180000);
 
-        pending.set(id, task);
+        pending.set(id, { resolve, reject, update, timer });
+
         log(`Sending ${type}. ID: ${id}`);
 
         try {
             worker.postMessage({ id, type, ...options });
         } catch (error) {
-            clearTimeout(task.timer);
+            clearTimeout(timer);
             pending.delete(id);
+            log(error.message, "ERROR");
             reject(error);
         }
     });
@@ -91,6 +89,6 @@ export const preload = () => {
 };
 
 export const ask = (prompt, update = () => {}, history = []) => {
-    log("Starting AI response.");
+    log(`Starting AI response. Prompt: ${prompt}`);
     return send("ask", { prompt, history }, update);
 };
