@@ -1,4 +1,7 @@
 
+import { marked } from "marked";
+import DOMPurify from "dompurify";
+
 const input = document.getElementById("search_inpu");
 const messagesBox = document.getElementById("messages");
 const sendButton = document.getElementById("send");
@@ -15,45 +18,32 @@ const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 if (Speech) {
     recognition = new Speech();
-    recognition.continuous = true;
-    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognition.interimResults = false;
     recognition.lang = navigator.language || "en-US";
+
     recognition.onstart = () => listening = true;
+    recognition.onresult = e => input.value = e.results[0][0].transcript;
+
     recognition.onend = () => {
         listening = false;
-        if (voice && !thinking && !speaking)
-            setTimeout(startListening, 500);
+        if (!voice) return;
+        if (input.value.trim() && !thinking && !speaking) sendMessage();
+        else setTimeout(startListening, 500);
     };
-    recognition.onresult = e => {
-        let text = "";
-        for (let i = e.resultIndex; i < e.results.length; i++)
-            if (e.results[i].isFinal) text += e.results[i][0].transcript + " ";
-        if (text.trim()) {
-            input.value = (input.value + " " + text).trim();
-            clearTimeout(silenceTimer);
-            silenceTimer = setTimeout(() => {
-                if (voice && !thinking && !speaking) sendMessage();
-            }, 1100);
-        }
-    };
-    recognition.onerror = e => {
-        if (e.error === "not-allowed") stopVoice();
-    };
+
+    recognition.onerror = () => listening = false;
 }
 
 function startListening() {
-    if (voice && recognition && !listening && !thinking && !speaking)
+    if (voice && !listening && !thinking && !speaking)
         try { recognition.start(); } catch {}
 }
 
 function stopVoice() {
     voice = false;
-    clearTimeout(silenceTimer);
     recognition?.stop();
     currentAudio?.pause();
-    currentAudio = null;
-    if (audioURL) URL.revokeObjectURL(audioURL);
-    audioURL = null;
     audioQueue = [];
     speaking = false;
     overlay.style.display = "none";
@@ -90,27 +80,20 @@ function playNext() {
     });
 }
 
-
 function feedSpeech(text) {
     speechBuffer += text;
-
     const parts = speechBuffer.split(/(?<=[.!?])\s+/);
 
     while (parts.length > 1) {
         let chunk = parts.shift();
-
         while (chunk.length < 180 && parts.length)
             chunk += " " + parts.shift();
 
-        ttsWorker.postMessage({
-            type: "speak",
-            text: chunk.trim()
-        });
+        ttsWorker.postMessage({ type: "speak", text: chunk.trim() });
     }
 
     speechBuffer = parts.join(" ");
 }
-
 
 ttsWorker.onmessage = ({ data }) => {
     if (data.type === "audio" && voice) {
@@ -138,10 +121,12 @@ document.getElementById("toggleVoice").addEventListener("click", stopVoice);
 
 function updateCounter() {
     if (!counterElement) return;
+
     if (localStorage.getItem("coolauraPremium") === "true") {
         counterElement.textContent = "Unlimited messages";
         return;
     }
+
     try {
         const usage = JSON.parse(localStorage.getItem("usage")) || { count: 0 };
         counterElement.textContent = `${Math.max(0, 100 - (usage.count || 0))} messages left this week`;
@@ -157,10 +142,17 @@ function message() {
     header.style.display = "block";
 }
 
+function render(element, text) {
+    element.innerHTML = DOMPurify.sanitize(marked.parse(text));
+}
+
 function addMessage(text, className) {
     const element = document.createElement("div");
     element.className = className;
-    element.textContent = text;
+
+    if (className === "aiMessage") render(element, text);
+    else element.textContent = text;
+
     messagesBox.appendChild(element);
     messagesBox.scrollTop = messagesBox.scrollHeight;
     return element;
@@ -221,7 +213,7 @@ async function sendMessage() {
 
         await ai.ask(query, text => {
             answer = text;
-            aiMessage.textContent = text;
+            render(aiMessage, text);
             messagesBox.scrollTop = messagesBox.scrollHeight;
 
             if (voice) {
@@ -233,6 +225,7 @@ async function sendMessage() {
         if (voice) {
             if (speechBuffer.trim())
                 ttsWorker.postMessage({ type: "speak", text: speechBuffer.trim() });
+
             speechBuffer = "";
             ttsWorker.postMessage({ type: "finish" });
         }
@@ -275,6 +268,7 @@ sendButton.addEventListener("click", sendMessage);
 input.addEventListener("keydown", e => {
     if (e.key === "Enter") sendMessage();
 });
+
 document.getElementById("togglePanel").addEventListener("click", togglePanel);
 document.getElementById("closePanel").addEventListener("click", closePanel);
 document.getElementById("premium").addEventListener("click", unlock);

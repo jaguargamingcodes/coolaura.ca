@@ -1,7 +1,9 @@
 {
   "dependencies": {
     "@huggingface/transformers": "^3.8.1",
+    "dompurify": "^3.5.2",
     "kokoro-js": "^1.2.1",
+    "marked": "^18.4.2",
     "onnxruntime-web": "^1.31.1",
     "transformers-v4": "npm:@huggingface/transformers@^4.3.2",
     "web-txt2img": "^0.3.1"
