@@ -1,140 +1,416 @@
 
-import { pipeline, TextStreamer } from "transformers-v4";
+import {
+    pipeline,
+    TextStreamer,
+    AutoModelForCausalLM,
+    AutoTokenizer
+} from "transformers-v4";
 
-const MODEL = "onnx-community/LFM2.5-350M-ONNX";
+const MODELS = {
+    Default: {
+        id: "LiquidAI/LFM2.5-1.2B-Instruct-ONNX",
+        dtype: "q4",
+        max: 1536,
+        sample: false,
+        repetition: 1.1,
+        prompt: "You are Coolaura AI, a helpful general-purpose assistant. Be intelligent, accurate, natural, and concise. Answer directly. Do not output internal reasoning, analysis, or think tags. Follow instructions carefully."
+    },
 
-let modelPromise, busy = false;
-const progressMap = new Map();
+    Coder: {
+        id: "onnx-community/Qwen2.5-Coder-1.5B-Instruct",
+        dtype: "q4f16",
+        max: 2048,
+        prompt: "You are Coolaura Syntax, an expert programming assistant. Write complete, functional code. Follow requirements carefully. Never use placeholders. Check your code for errors."
+    },
+
+    Conversation: {
+        id: "onnx-community/glm-edge-1.5b-chat-ONNX",
+        dtype: "q4",
+        max: 10000,
+        sample: false,
+        repetition: 1.1,
+        prompt: "You are Coolaura Vibe, a friendly, natural conversational assistant. Be engaging, helpful, and concise."
+    },
+
+    
+knowledge: {
+    id: "onnx-community/granite-4.0-1b-ONNX-web",
+    dtype: "q4",
+    max: 768,
+    sample: false,
+    prompt: "You are Coolaura Sage, a helpful educational assistant. Answer naturally and accurately. Be concise. Use simple explanations. Show calculations when needed. Do not repeat yourself, invent facts, or add unnecessary introductions or conclusions."
+},
+
+
+    Speed: {
+        id: "onnx-community/LFM2.5-350M-ONNX",
+        dtype: "q4f16",
+        max: 512,
+        sample: true,
+        temperature: 0.1,
+        repetition: 1.05,
+        prompt: "You are Coolaura Flash. Give quick, direct, useful answers."
+    }
+};
+
+let currentAI = null;
+let currentModel = null;
+let modelPromise = null;
+let busy = false;
 
 function report(message, level = "info") {
-    self.postMessage({ type: "log", level, message });
-}
-
-function progress(p) {
-    const file = p.file || p.name || "Model";
-    const percent = typeof p.progress === "number"
-        ? Math.floor(p.progress)
-        : p.total > 0 ? Math.floor(p.loaded / p.total * 100) : null;
-
-    if (percent !== null && progressMap.get(file) !== percent) {
-        progressMap.set(file, percent);
-        report(`${file}: ${percent}%`);
-    } else if (p.status) report(`${p.status}: ${file}`);
-}
-
-async function createModel(device) {
-    report(`Loading ${MODEL} with ${device.toUpperCase()}.`);
-    return pipeline("text-generation", MODEL, {
-        device,
-        dtype: "q4",
-        progress_callback: progress
+    self.postMessage({
+        type: "log",
+        level,
+        message
     });
 }
 
-async function loadAI() {
-    if (!modelPromise) {
-        modelPromise = (async () => {
-            progressMap.clear();
-
-            if (self.navigator?.gpu) {
-                try {
-                    if (await self.navigator.gpu.requestAdapter()) {
-                        const ai = await createModel("webgpu");
-                        report("Model loaded with WebGPU.");
-                        return ai;
-                    }
-                } catch (error) {
-                    report(`WebGPU failed: ${error.message}. Trying CPU.`);
-                }
-            }
-
-            const ai = await createModel("wasm");
-            report("Model loaded with CPU.");
-            return ai;
-        })().catch(error => {
-            modelPromise = null;
-            report(`Loading failed: ${error.message}`, "error");
-            throw error;
-        });
+function reportProgress(id, info) {
+    if (
+        info.status !== "progress" &&
+        info.status !== "progress_total"
+    ) {
+        return;
     }
 
-    return modelPromise;
+    let percent = Number(info.progress);
+
+    if (
+        Number.isFinite(info.loaded) &&
+        Number.isFinite(info.total) &&
+        info.total > 0
+    ) {
+        percent = (info.loaded / info.total) * 100;
+    }
+
+    if (!Number.isFinite(percent)) return;
+
+    self.postMessage({
+        type: "progress",
+        id,
+        progress: Math.max(0, Math.min(99, percent))
+    });
 }
 
-function getHistory(history, prompt) {
-    const followUp = /^(what about|why|how|and|also|it|they|that|those|which|more|explain|continue|tell me more|what if)\b/i.test(prompt.trim());
-    const greeting = /^(hi|hello|hey|yo|good morning|good afternoon|good evening)\b/i.test(prompt.trim());
+async function loadAI(key, requestId) {
+    const config = MODELS[key];
 
-    if (greeting || !followUp) return [];
+    if (!config) {
+        throw new Error(`Unknown model: ${key}`);
+    }
 
-    return (Array.isArray(history) ? history : [])
-        .filter(item => item.text?.trim())
-        .slice(-2)
-        .map(item => ({
-            role: item.role === "assistant" ? "assistant" : "user",
-            content: String(item.text).slice(-400)
-        }));
+    if (currentAI && currentModel === key) {
+        return currentAI;
+    }
+
+    if (modelPromise) {
+        throw new Error("A model is already loading.");
+    }
+
+    modelPromise = (async () => {
+        if (currentAI) {
+            report(`Unloading ${currentModel}...`);
+
+            const oldModel = currentAI.kind === "direct"
+                ? currentAI.model
+                : currentAI;
+
+            if (typeof oldModel.dispose === "function") {
+                await oldModel.dispose();
+            }
+
+            currentAI = null;
+            currentModel = null;
+        }
+
+        const adapter = await self.navigator?.gpu?.requestAdapter();
+
+        if (!adapter) {
+            throw new Error("WebGPU is unavailable.");
+        }
+
+        report(`Loading ${key}: ${config.id}`);
+
+        let ai;
+
+        if (key === "Default") {
+            const onProgress = info => {
+                reportProgress(requestId, info);
+            };
+
+            const tokenizer = await AutoTokenizer.from_pretrained(
+                config.id,
+                {
+                    progress_callback: onProgress
+                }
+            );
+
+            const model = await AutoModelForCausalLM.from_pretrained(
+                config.id,
+                {
+                    device: "webgpu",
+                    dtype: config.dtype,
+                    progress_callback: onProgress
+                }
+            );
+
+            ai = {
+                kind: "direct",
+                model,
+                tokenizer
+            };
+        } else {
+            ai = await pipeline(
+                "text-generation",
+                config.id,
+                {
+                    device: "webgpu",
+                    dtype: config.dtype,
+                    progress_callback: info => {
+                        reportProgress(requestId, info);
+                    }
+                }
+            );
+        }
+
+        currentAI = ai;
+        currentModel = key;
+
+        report(`${key} loaded successfully.`);
+
+        return ai;
+    })();
+
+    try {
+        return await modelPromise;
+    } catch (error) {
+        currentAI = null;
+        currentModel = null;
+        throw error;
+    } finally {
+        modelPromise = null;
+    }
+}
+
+function extractAnswer(output) {
+    const generated = output?.[0]?.generated_text;
+
+    const last = Array.isArray(generated)
+        ? generated.at(-1)
+        : generated;
+
+    return typeof last === "string"
+        ? last
+        : last?.content || "";
+}
+
+function streamDirect(ai, id, answer) {
+    return new TextStreamer(ai.tokenizer, {
+        skip_prompt: true,
+        skip_special_tokens: true,
+        callback_function: chunk => {
+            answer.value += chunk;
+
+            self.postMessage({
+                id,
+                chunk: answer.value
+            });
+        }
+    });
+}
+
+function streamAnswer(ai, id, answer, options) {
+    return {
+        ...options,
+
+        streamer: new TextStreamer(ai.tokenizer, {
+            skip_prompt: true,
+            skip_special_tokens: true,
+            callback_function: chunk => {
+                answer.value += chunk;
+
+                self.postMessage({
+                    id,
+                    chunk: answer.value
+                });
+            }
+        })
+    };
 }
 
 self.onmessage = async ({ data }) => {
     if (busy) {
-        self.postMessage({ id: data.id, error: "AI is busy. Please wait." });
+        self.postMessage({
+            id: data.id,
+            error: "AI is busy. Please wait."
+        });
+
         return;
     }
 
     busy = true;
 
     try {
-        const ai = await loadAI();
+        const key = data.model || "Default";
+        const config = MODELS[key];
+
+        if (!config) {
+            throw new Error(`Unknown model: ${key}`);
+        }
+
+        const ai = await loadAI(key, data.id);
 
         if (data.type === "load") {
-            self.postMessage({ id: data.id, done: true });
+            self.postMessage({
+                id: data.id,
+                done: true
+            });
+
             return;
         }
 
-        const prompt = String(data.prompt || "").slice(-1500);
+        if (data.type !== "ask") {
+            throw new Error(`Unknown request type: ${data.type}`);
+        }
+
+        const prompt = String(data.prompt || "").slice(-2000);
+
+        const history = Array.isArray(data.history)
+            ? data.history.slice(-2)
+            : [];
 
         const messages = [
             {
                 role: "system",
-                content: "You are Coolaura, a helpful assistant. Answer the latest message directly. Use conversation history only when it is provided and clearly relevant. Never pretend to be human or invent personal experiences. Do not ask unnecessary follow-up questions. Be natural, concise, and accurate."
-            },
-            ...getHistory(data.history, prompt),
-            { role: "user", content: prompt }
+                content: config.prompt
+            }
         ];
 
-        let answer = "";
-        const start = performance.now();
+        for (const item of history) {
+            if (item.text?.trim()) {
+                messages.push({
+                    role: item.role === "assistant"
+                        ? "assistant"
+                        : "user",
+                    content: item.text.slice(-700)
+                });
+            }
+        }
 
-        await ai(messages, {
-            max_new_tokens: 512,
-            do_sample: false,
-            repetition_penalty: 1.05,
-            streamer: new TextStreamer(ai.tokenizer, {
-                skip_prompt: true,
-                skip_special_tokens: true,
-                callback_function: chunk => {
-                    answer += chunk;
-                    self.postMessage({ id: data.id, chunk: answer });
-                }
-            })
+        messages.push({
+            role: "user",
+            content: prompt
         });
 
+        const answer = {
+            value: ""
+        };
+
+        const start = performance.now();
+
+        report(`Generating with ${key}...`);
+
+        if (key === "Default") {
+            const input = ai.tokenizer.apply_chat_template(
+                messages,
+                {
+                    add_generation_prompt: true,
+                    return_dict: true
+                }
+            );
+
+            const streamer = streamDirect(
+                ai,
+                data.id,
+                answer
+            );
+
+            await ai.model.generate({
+                ...input,
+                max_new_tokens: config.max,
+                do_sample: config.sample,
+                repetition_penalty: config.repetition,
+                streamer
+            });
+
+        } else if (key === "Conversation") {
+            const glmPrompt = messages
+                .map(item => `<|${item.role}|>\n${item.content}`)
+                .join("") + "<|assistant|>\n";
+
+            await ai(
+                glmPrompt,
+                streamAnswer(ai, data.id, answer, {
+                    max_new_tokens: config.max,
+                    do_sample: false
+                })
+            );
+
+        } else if (key === "Coder") {
+            const output = await ai(messages, {
+                max_new_tokens: config.max,
+                do_sample: false
+            });
+
+            answer.value = extractAnswer(output);
+
+            if (!answer.value.trim()) {
+                throw new Error("Syntax returned an empty answer.");
+            }
+
+            self.postMessage({
+                id: data.id,
+                chunk: answer.value
+            });
+
+        } else {
+            const options = streamAnswer(
+                ai,
+                data.id,
+                answer,
+                {
+                    max_new_tokens: config.max,
+                    do_sample: config.sample,
+                }
+            );
+
+            if (config.temperature !== undefined) {
+                options.temperature = config.temperature;
+            }
+
+            await ai(messages, options);
+        }
+
+        if (!answer.value.trim()) {
+            throw new Error(`${key} returned an empty answer.`);
+        }
+
         const seconds = (performance.now() - start) / 1000;
+
+        report(`${key} finished generating.`);
 
         self.postMessage({
             id: data.id,
             done: true,
-            answer,
+            answer: answer.value,
             speed: seconds > 0
-                ? (answer.trim().split(/\s+/).length / seconds).toFixed(2)
+                ? (
+                    answer.value.trim().split(/\s+/).length / seconds
+                ).toFixed(2)
                 : "0"
         });
 
     } catch (error) {
         const message = error?.stack || String(error);
+
         report(message, "error");
-        self.postMessage({ id: data.id, error: message });
+
+        self.postMessage({
+            id: data.id,
+            error: message
+        });
+
     } finally {
         busy = false;
     }

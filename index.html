@@ -1,22 +1,16 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Didact+Gothic&display=swap" rel="stylesheet">
   <meta charset="UTF-8">
-  <title>New Tab</title>
+ <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bellota+Text:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&family=Didact+Gothic&family=Montserrat:ital,wght@0,100..900;1,100..900&family=Outfit:wght@100..900&family=Raleway:ital,wght@0,100..900;1,100..900&family=Sansation:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&family=Sulphur+Point:wght@300;400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="favicon.png">
 </head>
 
 <body>
-  <div id="overlay">
-    <div class="orb"></div>
-    <button id="toggleVoice">⏹</button>
-  </div>
   <button id="togglePanel">
     <img id="tsIMG" src="panel.svg" alt="Panel">
   </button>
@@ -32,17 +26,65 @@
   </aside>
 
   <h1 id="Header"></h1>
-  <h1 id="subHeader">One prompt. Many Answers.</h1>
+  <h1 id="subHeader">Intelligence Beyond.</h1>
 
   <div id="messages"></div>
 
   <div id="AI_BAR">
     <input type="text" id="search_inpu" placeholder="Ask Coolaura...">
     <button id="send">&#10022;</button>
-    <button id="voice"><i class="fa-solid fa-microphone" aria-hidden="true"></i>
-</button>
+    <button id="models">Models ▴</button>
+    <div id="model_dropdown" hidden>
+      <button class="model" id="Default">
+        <span class="modelTitle">
+          Coolaura AI
+        </span>
+        <br>
+        <span class="modelSubtitle">
+          The all rounder
+        </span>
+      </button>
+      <button class="model" id="Coder">
+        <span class="modelTitle">
+          Coolaura Syntax
+        </span>
+        <br>
+        <span class="modelSubtitle">
+          The programmer
+        </span>
+      </button>
+      <button class="model" id="Conversation">
+        <span class="modelTitle">
+          Coolaura Vibe
+        </span>
+        <br>
+        <span class="modelSubtitle">
+          The chatter
+        </span>
+      </button>
+      <button class="model" id="knowledge">
+        <span class="modelTitle">
+          Coolaura Sage
+        </span>
+        <br>
+        <span class="modelSubtitle">
+          The all-knower
+        </span>
+      </button>
+      <button class="model" id="Speed">
+        <span class="modelTitle">
+          Coolaura Flash
+        </span>
+        <br>
+        <span class="modelSubtitle">
+          The speedy one
+        </span>
+      </button>
+    </div>
+   <progress id="model_progress" max="100" value="0"></progress>
+</div>
   </div>
-   <script src="https://kit.fontawesome.com/41d32f7e12.js" crossorigin="anonymous"></script>
+
   <script type="module" src="main.js"></script>
 </body>
 

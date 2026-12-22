@@ -1,123 +1,84 @@
 
 import { marked } from "marked";
 import DOMPurify from "dompurify";
+import hljs from "highlight.js";
+import "highlight.js/styles/github-dark.css";
 
 const input = document.getElementById("search_inpu");
 const messagesBox = document.getElementById("messages");
 const sendButton = document.getElementById("send");
 const counterElement = document.getElementById("counter");
-const overlay = document.getElementById("overlay");
+const modelsButton = document.getElementById("models");
+const modelDropdown = document.getElementById("model_dropdown");
+const modelProgress = document.getElementById("model_progress");
 
-let ai, history = [], voice = false, listening = false;
-let thinking = false, speaking = false, recognition, silenceTimer;
-let currentAudio, audioQueue = [], speechBuffer = "", lastSpeechLength = 0;
-let ttsDone = true, audioURL;
+const MODEL_LABELS = {
+    Default: "Coolaura AI",
+    Coder: "Coolaura Syntax",
+    Conversation: "Coolaura Vibe",
+    knowledge: "Coolaura Sage",
+    Speed: "Coolaura Flash"
+};
 
-const ttsWorker = new Worker(new URL("./tts-worker.js", import.meta.url), { type: "module" });
-const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+let ai;
+let history = [];
+let thinking = false;
+let switching = false;
+let aiReady = false;
 
-if (Speech) {
-    recognition = new Speech();
-    recognition.continuous = false;
-    recognition.interimResults = false;
-    recognition.lang = navigator.language || "en-US";
+const savedModel = localStorage.getItem("coolauraModel");
 
-    recognition.onstart = () => listening = true;
-    recognition.onresult = e => input.value = e.results[0][0].transcript;
+let selectedModel = MODEL_LABELS[savedModel]
+    ? savedModel
+    : "Default";
 
-    recognition.onend = () => {
-        listening = false;
-        if (!voice) return;
-        if (input.value.trim() && !thinking && !speaking) sendMessage();
-        else setTimeout(startListening, 500);
-    };
+function setModelProgress(value) {
+    if (!modelProgress || !Number.isFinite(value)) return;
 
-    recognition.onerror = () => listening = false;
+    const percent = Math.max(0, Math.min(100, value));
+
+    modelProgress.value = percent;
+    modelProgress.hidden = percent >= 100;
 }
 
-function startListening() {
-    if (voice && !listening && !thinking && !speaking)
-        try { recognition.start(); } catch {}
+function updateModelProgress(percent) {
+    if (!Number.isFinite(percent)) return;
+
+    setModelProgress(Math.min(99, percent));
 }
 
-function stopVoice() {
-    voice = false;
-    recognition?.stop();
-    currentAudio?.pause();
-    audioQueue = [];
-    speaking = false;
-    overlay.style.display = "none";
+function resetModelProgress() {
+    if (!modelProgress) return;
+
+    modelProgress.value = 0;
+    modelProgress.hidden = false;
 }
 
-function finishSpeaking() {
-    if (ttsDone && !currentAudio && !audioQueue.length) {
-        speaking = false;
-        setTimeout(startListening, 500);
-    }
-}
+sendButton.disabled = true;
+modelDropdown.hidden = true;
+modelsButton.textContent = "Models ▾";
 
-function playNext() {
-    if (!voice || currentAudio || !audioQueue.length) {
-        finishSpeaking();
-        return;
-    }
+resetModelProgress();
 
-    audioURL = URL.createObjectURL(audioQueue.shift());
-    currentAudio = new Audio(audioURL);
-    currentAudio.preload = "auto";
-    currentAudio.playbackRate = 1.08;
+function updateControls() {
+    sendButton.disabled = !aiReady || thinking || switching;
+    modelsButton.disabled = !ai || thinking || switching;
 
-    currentAudio.onended = currentAudio.onerror = () => {
-        currentAudio = null;
-        URL.revokeObjectURL(audioURL);
-        audioURL = null;
-        playNext();
-    };
-
-    currentAudio.play().catch(() => {
-        currentAudio = null;
-        playNext();
+    modelDropdown.querySelectorAll(".model").forEach(button => {
+        button.disabled = !ai || thinking || switching;
     });
 }
 
-function feedSpeech(text) {
-    speechBuffer += text;
-    const parts = speechBuffer.split(/(?<=[.!?])\s+/);
+function updateModelUI() {
+    modelsButton.title = `Selected: ${MODEL_LABELS[selectedModel]}`;
 
-    while (parts.length > 1) {
-        let chunk = parts.shift();
-        while (chunk.length < 180 && parts.length)
-            chunk += " " + parts.shift();
+    modelDropdown.querySelectorAll(".model").forEach(button => {
+        const active = button.id === selectedModel;
 
-        ttsWorker.postMessage({ type: "speak", text: chunk.trim() });
-    }
-
-    speechBuffer = parts.join(" ");
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+    });
 }
-
-ttsWorker.onmessage = ({ data }) => {
-    if (data.type === "audio" && voice) {
-        audioQueue.push(data.blob);
-        playNext();
-    }
-
-    if (data.type === "finished") {
-        ttsDone = true;
-        finishSpeaking();
-    }
-
-    if (data.type === "error") console.error("VOICE ERROR:", data.message);
-};
-
-document.getElementById("voice").addEventListener("click", () => {
-    if (!recognition) return alert("Voice recognition requires Chrome or Edge.");
-    voice = true;
-    overlay.style.display = "flex";
-    ttsWorker.postMessage({ type: "load" });
-    startListening();
-});
-
-document.getElementById("toggleVoice").addEventListener("click", stopVoice);
 
 function updateCounter() {
     if (!counterElement) return;
@@ -129,125 +90,259 @@ function updateCounter() {
 
     try {
         const usage = JSON.parse(localStorage.getItem("usage")) || { count: 0 };
-        counterElement.textContent = `${Math.max(0, 100 - (usage.count || 0))} messages left this week`;
+
+        counterElement.textContent =
+            `${Math.max(0, 100 - (usage.count || 0))} messages left this week`;
     } catch {
         counterElement.textContent = "100 messages left this week";
     }
 }
 
 function message() {
-    const greetings = ["Where should we start?", "What can I help with?", "What shall we do?", "How can I help you?", "What's up?", "What's on your mind today?"];
+    const greetings = [
+        "Where should we start?",
+        "What can I help with?",
+        "What shall we do?",
+        "How can I help you?",
+        "What's up?",
+        "What's on your mind today?"
+    ];
+
     const header = document.getElementById("Header");
-    header.textContent = greetings[Math.floor(Math.random() * greetings.length)];
+
+    header.textContent =
+        greetings[Math.floor(Math.random() * greetings.length)];
+
     header.style.display = "block";
 }
 
 function render(element, text) {
     element.innerHTML = DOMPurify.sanitize(marked.parse(text));
+
+    element.querySelectorAll("pre code").forEach(block => {
+        hljs.highlightElement(block);
+    });
+}
+
+async function typeAnswer(element, text) {
+    const characters = Array.from(text);
+    const chunkSize = 24;
+    const delay = 8;
+
+    for (let i = chunkSize; i < characters.length; i += chunkSize) {
+        if (!element.isConnected) return;
+
+        render(element, characters.slice(0, i).join(""));
+        messagesBox.scrollTop = messagesBox.scrollHeight;
+
+        await new Promise(resolve => setTimeout(resolve, delay));
+    }
+
+    if (element.isConnected) {
+        render(element, text);
+        messagesBox.scrollTop = messagesBox.scrollHeight;
+    }
 }
 
 function addMessage(text, className) {
     const element = document.createElement("div");
+
     element.className = className;
 
-    if (className === "aiMessage") render(element, text);
-    else element.textContent = text;
+    if (className === "aiMessage") {
+        render(element, text);
+    } else {
+        element.textContent = text;
+    }
 
     messagesBox.appendChild(element);
     messagesBox.scrollTop = messagesBox.scrollHeight;
+
     return element;
 }
 
 function moveDown() {
-    document.getElementById("AI_BAR").style.top = "calc(100vh - 16.5vmin)";
+    document.getElementById("AI_BAR").style.top =
+        "calc(100vh - 16.5vmin)";
 }
+
+async function switchModel(key) {
+    if (!MODEL_LABELS[key] || !ai || thinking || switching) return;
+
+    modelDropdown.hidden = true;
+    modelsButton.textContent = "Models ▾";
+
+    if (key === selectedModel && aiReady) return;
+
+    const previousModel = selectedModel;
+    const hadReadyModel = aiReady;
+
+    switching = true;
+    aiReady = false;
+
+    resetModelProgress();
+    updateControls();
+
+    console.log(`Switching to ${MODEL_LABELS[key]}...`);
+
+    try {
+        await ai.preload(key, updateModelProgress);
+
+        selectedModel = key;
+        localStorage.setItem("coolauraModel", key);
+
+        aiReady = true;
+        setModelProgress(100);
+
+        console.log(`${MODEL_LABELS[key]} ready.`);
+
+    } catch (error) {
+        console.error("MODEL SWITCH ERROR:", error);
+
+        let errorMessage =
+            `Couldn't load ${MODEL_LABELS[key]}: ${error.message}`;
+
+        if (hadReadyModel) {
+            try {
+                await ai.preload(previousModel, updateModelProgress);
+
+                aiReady = true;
+                setModelProgress(100);
+
+                errorMessage +=
+                    ` Restored ${MODEL_LABELS[previousModel]}.`;
+
+            } catch (restoreError) {
+                aiReady = false;
+                resetModelProgress();
+
+                errorMessage +=
+                    ` Previous model could not be restored: ${restoreError.message}`;
+            }
+        } else {
+            resetModelProgress();
+        }
+
+        addMessage(errorMessage, "aiMessage");
+
+    } finally {
+        switching = false;
+        modelsButton.textContent = "Models ▾";
+        updateControls();
+        updateModelUI();
+    }
+}
+
+modelsButton.addEventListener("click", () => {
+    if (!ai || thinking || switching) return;
+
+    modelDropdown.hidden = !modelDropdown.hidden;
+
+    modelsButton.textContent =
+        modelDropdown.hidden ? "Models ▾" : "Models ▴";
+});
+
+modelDropdown.querySelectorAll(".model").forEach(button => {
+    button.addEventListener("click", () => {
+        switchModel(button.id);
+    });
+});
 
 async function sendMessage() {
     const query = input.value.trim();
-    if (!query || thinking || speaking) return;
-    clearTimeout(silenceTimer);
+
+    if (!query || thinking || switching || !aiReady) return;
 
     if (!window.canSend()) {
         updateCounter();
-        addMessage("You've reached your weekly message limit. Upgrade to Premium for unlimited messages.", "aiMessage");
+
+        addMessage(
+            "You've reached your weekly message limit. Upgrade to Premium for unlimited messages.",
+            "aiMessage"
+        );
+
         return;
     }
 
-    if (!ai) return addMessage("AI is still loading. Please try again.", "aiMessage");
-
     thinking = true;
-    recognition?.stop();
+
+    modelDropdown.hidden = true;
+    modelsButton.textContent = "Models ▾";
+
+    updateControls();
+
     window.countMessage();
     updateCounter();
 
     document.getElementById("Header").style.display = "none";
     document.getElementById("subHeader").style.display = "none";
+
     addMessage(query, "userMessage");
     input.value = "";
 
     const previousHistory = history.slice();
+
     history.push({ role: "user", text: query });
     window.chatHistory?.add("user", query);
 
     const aiMessage = addMessage("Thinking...", "aiMessage");
+
     moveDown();
 
     try {
         if (query.toLowerCase().startsWith("/image ")) {
             await window.generateImage(query.slice(7).trim());
             aiMessage.remove();
-            thinking = false;
-            startListening();
             return;
         }
 
         let answer = "";
-        speechBuffer = "";
-        lastSpeechLength = 0;
-        ttsDone = !voice;
+        let generating = false;
 
-        if (voice) {
-            speaking = true;
-            recognition?.stop();
+        const result = await ai.ask(
+            query,
+            text => {
+                if (typeof text !== "string" || !text.length) return;
+
+                answer = text;
+
+                if (!generating) {
+                    generating = true;
+                    aiMessage.textContent = "Generating answer...";
+                }
+
+                messagesBox.scrollTop = messagesBox.scrollHeight;
+            },
+            previousHistory,
+            selectedModel
+        );
+
+        if (typeof result === "string" && result.length) {
+            answer = result;
         }
 
-        await ai.ask(query, text => {
-            answer = text;
-            render(aiMessage, text);
-            messagesBox.scrollTop = messagesBox.scrollHeight;
-
-            if (voice) {
-                feedSpeech(text.slice(lastSpeechLength));
-                lastSpeechLength = text.length;
-            }
-        }, previousHistory);
-
-        if (voice) {
-            if (speechBuffer.trim())
-                ttsWorker.postMessage({ type: "speak", text: speechBuffer.trim() });
-
-            speechBuffer = "";
-            ttsWorker.postMessage({ type: "finish" });
+        if (!answer.trim()) {
+            throw new Error("The AI returned an empty answer.");
         }
 
         history.push({ role: "assistant", text: answer });
         window.chatHistory?.add("assistant", answer);
-        thinking = false;
 
-        if (!voice) startListening();
-        else finishSpeaking();
+        await typeAnswer(aiMessage, answer);
 
     } catch (error) {
         aiMessage.textContent = "Error: " + error.message;
         console.error(error);
+
+    } finally {
         thinking = false;
-        speaking = false;
-        startListening();
+        updateControls();
     }
 }
 
 function togglePanel() {
     const panel = document.getElementById("panel");
+
     panel.hidden = !panel.hidden;
     panel.style.opacity = "1";
 }
@@ -258,15 +353,20 @@ function closePanel() {
 
 async function unlock() {
     const password = prompt("Enter your Premium password:");
+
     if (!password) return;
+
     const success = await window.unlockPremium?.(password);
+
     updateCounter();
+
     alert(success ? "Premium unlocked!" : "Incorrect password.");
 }
 
 sendButton.addEventListener("click", sendMessage);
-input.addEventListener("keydown", e => {
-    if (e.key === "Enter") sendMessage();
+
+input.addEventListener("keydown", event => {
+    if (event.key === "Enter") sendMessage();
 });
 
 document.getElementById("togglePanel").addEventListener("click", togglePanel);
@@ -275,23 +375,73 @@ document.getElementById("premium").addEventListener("click", unlock);
 
 document.getElementById("clear").addEventListener("click", () => {
     window.chatHistory?.clear();
+
     history = [];
     messagesBox.innerHTML = "";
 });
 
 async function initialize() {
     console.log("COOLAURA STARTING");
-    overlay.style.display = "none";
+
+    updateControls();
+    updateModelUI();
+
     await import("./lib.js");
+
     ai = await import("./ai.js");
+
     await import("./images.js");
+
     history = window.chatHistory?.get() || [];
+
     updateCounter();
     message();
+
+    switching = true;
+    resetModelProgress();
+    updateControls();
+
+    console.log(`Loading ${MODEL_LABELS[selectedModel]}...`);
+
+    try {
+        await ai.preload(selectedModel, updateModelProgress);
+
+        aiReady = true;
+        setModelProgress(100);
+
+        console.log(`${MODEL_LABELS[selectedModel]} ready.`);
+
+    } catch (error) {
+        aiReady = false;
+        resetModelProgress();
+
+        console.error("INITIAL MODEL ERROR:", error);
+
+        addMessage(
+            `Couldn't load ${MODEL_LABELS[selectedModel]}: ${error.message}. Choose another model from Models.`,
+            "aiMessage"
+        );
+
+    } finally {
+        switching = false;
+        updateControls();
+        updateModelUI();
+    }
+
     console.log("COOLAURA READY");
 }
 
 initialize().catch(error => {
     console.error("COOLAURA INITIALIZATION ERROR:", error);
-    addMessage("Initialization failed: " + error.message, "aiMessage");
+
+    aiReady = false;
+    switching = false;
+    resetModelProgress();
+
+    addMessage(
+        "Initialization failed: " + error.message,
+        "aiMessage"
+    );
+
+    updateControls();
 });
