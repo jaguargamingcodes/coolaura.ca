@@ -8,20 +8,55 @@ body {
   min-height: 100vh;
   margin: 0;
   background-color: #070714;
-  background-position: center;
   background-repeat: no-repeat;
   background-image: 
     radial-gradient(circle at 15% 20%, rgba(124, 58, 237, 0.42), transparent 50%),
     radial-gradient(circle at 85% 25%, rgba(37, 99, 235, 0.35), transparent 50%),
     radial-gradient(circle at 20% 85%, rgba(20, 138, 184, 0.35), transparent 50%),
     radial-gradient(circle at 80% 80%, rgba(16, 185, 154, 0.3), transparent 50%);
-  animation: pulse_glow 2s ease-in-out infinite alternate;
+  background-size: 160% 160%;
+  animation: pulse_glow 5s ease-in-out infinite alternate;
+}
+
+/* Smooth fade-in spotlight layer */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: 
+    radial-gradient(circle at 50% 65%, rgba(0, 243, 255, 0.28), rgba(124, 58, 237, 0.16) 40%, transparent 70%),
+    #03030a;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+body:has(#AI_BAR:focus-within)::before,
+body.thinking::before {
+  opacity: 1;
+}
+
+body.thinking::before {
+  animation: thinking_pulse 1.6s ease-in-out infinite;
 }
 
 @keyframes pulse_glow {
-  0%   { background-size: 100% 100%; }
-  100% { background-size: 200% 200%; }
+  0%   { background-position: 0% 0%; }
+  100% { background-position: 100% 100%; }
 }
+
+@keyframes thinking_pulse {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
 
 
 html,
@@ -41,7 +76,8 @@ body {
   animation-name: glowEnd;
   animation-duration: 2s;
   transition: text-shadow 1s;
-
+  text-shadow: 0 0 5px transparent, 0 0 10px transparent, 0 0 20px transparent, 0 0 40px transparent, 0 0 80px transparent;
+  transition: text-shadow 1s;
 }
 
 #panel {
@@ -112,12 +148,57 @@ body {
   position: fixed;
   width: 85vmin;
   height: 13.5vmin;
-  background-color: rgba(136, 136, 136, 0.33);
+  background-color: rgba(255, 255, 255, 0.11);
   border-radius: 2.2vmin;
   backdrop-filter: blur(3vmin);
-  border: 0.4vmin solid rgba(123, 123, 123, 0.388);
-  transition: box-shadow 0.6s, top, .5s;
+  border: 0.4vmin solid rgba(0, 243, 255, 0.35);
+  outline: none;
+  transition: box-shadow 0.4s ease, border-color 0.4s ease, top 0.5s ease, transform 0.25s ease;
+  animation: ai-breathe 3.5s ease-in-out infinite;
 }
+
+#AI_BAR:hover {
+  border-color: rgba(0, 242, 255, 0.584);
+  box-shadow: 
+    0 0 2.5vmin #00f3ff,
+    0 0 6vmin rgba(0, 243, 255, 0.6),
+    inset 0 0 1.2vmin rgba(0, 243, 255, 0.4);
+}
+
+#AI_BAR:focus {
+  border-color: #00f2ff91;
+  transform: scale(1.015);
+  animation: ai-active 1.6s ease-in-out infinite;
+}
+
+@keyframes ai-breathe {
+  0%, 100% {
+    box-shadow: 
+      0 0 1.5vmin rgba(0, 243, 255, 0.2), 
+      inset 0 0 0.8vmin rgba(0, 243, 255, 0.1);
+  }
+  50% {
+    box-shadow: 
+      0 0 3.2vmin rgba(0, 243, 255, 0.45), 
+      inset 0 0 1.5vmin rgba(168, 85, 247, 0.25);
+  }
+}
+
+@keyframes ai-active {
+  0%, 100% {
+    box-shadow: 
+      0 0 2.8vmin #00f3ff, 
+      0 0 5.5vmin rgba(0, 243, 255, 0.5), 
+      inset 0 0 1.2vmin rgba(0, 243, 255, 0.4);
+  }
+  50% {
+    box-shadow: 
+      0 0 4vmin #00f3ff, 
+      0 0 8vmin rgba(168, 85, 247, 0.7), 
+      inset 0 0 2vmin rgba(0, 243, 255, 0.6);
+  }
+}
+
 
 #subHeader {
   font-weight: 200;
@@ -127,14 +208,7 @@ body {
   color: rgba(255, 255, 255, 0.309);
 }
 
-#AI_BAR:hover {
-  box-shadow:
-    0 1vmin 5px #004cff11,
-    0 2vmin 10px #ffffff2c,
-    0 3vmin 20px #00ffc320,
-    0 4vmin 40px #0015ff29,
-    0 5vmin 80px #00bfff27;
-}
+
 
 #send {
   color: white;
@@ -164,11 +238,11 @@ body {
   font-size: 3.5vmin;
   background-color: #8ee7ffc7;
   box-shadow:
-    0 0vmin 5px #00f2ffe5,
-    0 0vmin 10px #ffffffd3,
-    0 0vmin 20px #00fffb8d,
-    0 0vmin 40px #0091ffca,
-    0 0vmin 80px #008cffce;
+    0 0vmin 2vmin #00f2ffe5,
+    0 0vmin 5vmin #ffffffd3,
+    0 0vmin 10vmin #00fffb8d,
+    0 0vmin 20vmin #0091ffca,
+    0 0vmin 40vmin #008cffce;
 }
 
 button {
@@ -181,11 +255,12 @@ button {
   outline: none;
   border: none;
   background: transparent;
-  color: rgb(106, 134, 142);
+  color: rgba(135, 255, 255, 0.733);
   padding-left: 2vmin;
   padding-top: 2vmin;
   font-family: raleway;
   font-size: 2.3vmin;
+  text-shadow:  0 0 ;
 }
 
 #messages {
@@ -392,3 +467,14 @@ button {
     background: #ffffff;
     border-radius: 200vmin;
 }
+
+#footer {
+  bottom: 1vmin;
+  position: absolute;
+  color: #9efffa4f;
+}
+
+a {
+  color: rgba(0, 255, 225, 0.447);
+}
+

@@ -63,7 +63,7 @@ resetModelProgress();
 function updateControls() {
     sendButton.disabled = !aiReady || thinking || switching;
     modelsButton.disabled = !ai || thinking || switching;
-
+    document.body.classList.toggle("thinking", thinking);
     modelDropdown.querySelectorAll(".model").forEach(button => {
         button.disabled = !ai || thinking || switching;
     });
@@ -249,6 +249,7 @@ modelDropdown.querySelectorAll(".model").forEach(button => {
 });
 
 async function sendMessage() {
+    document.getElementById('footer').hidden = true;
     const query = input.value.trim();
 
     if (!query || thinking || switching || !aiReady) return;
