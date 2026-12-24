@@ -477,3 +477,37 @@ a {
   color: rgba(0, 255, 225, 0.447);
 }
 
+
+.aiMessage pre {
+    background: #171725;
+    border: 1px solid #303044;
+    border-radius: 12px;
+    padding: 16px;
+    overflow-x: auto;
+    max-width: 100%;
+    white-space: pre;
+}
+
+.aiMessage pre code {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.aiMessage code:not(pre code) {
+    background: #252538;
+    border-radius: 5px;
+    padding: 2px 5px;
+}
+
+.aiMessage pre::-webkit-scrollbar {
+    height: 6px;
+}
+
+.aiMessage pre::-webkit-scrollbar-thumb {
+    background: #45455a;
+    border-radius: 10px;
+}
