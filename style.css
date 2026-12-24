@@ -18,7 +18,6 @@ body {
   animation: pulse_glow 5s ease-in-out infinite alternate;
 }
 
-/* Smooth fade-in spotlight layer */
 body::before {
   content: "";
   position: fixed;
