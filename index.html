@@ -42,6 +42,21 @@
 </head>
 
 <body>
+  
+  <div id="overlay" ondblclick="document.getElementById('overlay').hidden = true;" hidden>
+    <h1 id="TrainTitle">✦ Personalize Coolaura AI</h1>
+    <p class="subTitles">Mood:</p>
+    <button id="Friendly" class="btns">Friendly</button>
+    <button id="Professional" class="btns">Professional</button>
+    <button id="Funny" class="btns">Funny</button>
+    <button id="Creative" class="btns">Creative</button>
+    <button id="Serious" class="btns">Serious</button>
+    <p class="subTitles">Response Length</p>
+<input type="range" id="responseLength" name="volume" min="0" max="100" value="50" step="1">
+        <p class="subTitles">Custom Instructions</p>
+        <textarea id="Instructions"></textarea>
+  </div>
+
   <button id="togglePanel">
     <img id="tsIMG" src="panel.svg" alt="Panel">
   </button>
@@ -54,6 +69,8 @@
     <button id="clear">Clear Saved Chat</button>
     <div class="bar"></div>
     <button id="premium">Upgrade to Premium</button>
+    <div class="bar"></div>
+    <button class="btns">Train Coolaura</button>
   </aside>
 
   <h1 id="Header"></h1>

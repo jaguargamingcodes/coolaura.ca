@@ -91,12 +91,16 @@ async function hashPassword(password) {
 }
 
 window.unlockPremium = async password => {
-    const id = await hashPassword(password);
+    const cleanPassword = String(password ?? "").trim();
 
-    if (id === "acc835a6a835ff5f0ca7a467cb8ce518a05d2d7dfa835be424389412367a6788") {
-        localStorage.setItem("coolauraPremium", "true");
-        return true;
+    if (!cleanPassword) return false;
+
+    const id = await hashPassword(cleanPassword);
+
+    if (id !== "3cd3ea577d506c913ed42a399144c4bbff6189edccb3cd476ca981a457660b45") {
+        return false;
     }
 
-    return false;
+    localStorage.setItem("coolauraPremium", "true");
+    return true;
 };

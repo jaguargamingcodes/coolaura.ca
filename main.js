@@ -11,6 +11,8 @@ const counterElement = document.getElementById("counter");
 const modelsButton = document.getElementById("models");
 const modelDropdown = document.getElementById("model_dropdown");
 const modelProgress = document.getElementById("model_progress");
+const overlay = document.getElementById("overlay");
+const trainButton = document.querySelector("#panel .btns");
 
 const MODEL_LABELS = {
     Default: "Coolaura AI",
@@ -31,6 +33,19 @@ const savedModel = localStorage.getItem("coolauraModel");
 let selectedModel = MODEL_LABELS[savedModel]
     ? savedModel
     : "Default";
+
+function isPremium() {
+    return localStorage.getItem("coolauraPremium") === "true";
+}
+
+function openTraining() {
+    if (!isPremium()) {
+        alert("Coolaura Training is a Premium feature. Upgrade to Premium to unlock it.");
+        return;
+    }
+
+    overlay.hidden = false;
+}
 
 function setModelProgress(value) {
     if (!modelProgress || !Number.isFinite(value)) return;
@@ -64,6 +79,7 @@ function updateControls() {
     sendButton.disabled = !aiReady || thinking || switching;
     modelsButton.disabled = !ai || thinking || switching;
     document.body.classList.toggle("thinking", thinking);
+
     modelDropdown.querySelectorAll(".model").forEach(button => {
         button.disabled = !ai || thinking || switching;
     });
@@ -83,7 +99,7 @@ function updateModelUI() {
 function updateCounter() {
     if (!counterElement) return;
 
-    if (localStorage.getItem("coolauraPremium") === "true") {
+    if (isPremium()) {
         counterElement.textContent = "Unlimited messages";
         return;
     }
@@ -249,7 +265,8 @@ modelDropdown.querySelectorAll(".model").forEach(button => {
 });
 
 async function sendMessage() {
-    document.getElementById('footer').hidden = true;
+    document.getElementById("footer").hidden = true;
+
     const query = input.value.trim();
 
     if (!query || thinking || switching || !aiReady) return;
@@ -300,6 +317,9 @@ async function sendMessage() {
         let answer = "";
         let generating = false;
 
+        const personalitySettings =
+            window.getCoolauraPersonality?.() || {};
+
         const result = await ai.ask(
             query,
             text => {
@@ -315,7 +335,8 @@ async function sendMessage() {
                 messagesBox.scrollTop = messagesBox.scrollHeight;
             },
             previousHistory,
-            selectedModel
+            selectedModel,
+            personalitySettings
         );
 
         if (typeof result === "string" && result.length) {
@@ -355,13 +376,24 @@ function closePanel() {
 async function unlock() {
     const password = prompt("Enter your Premium password:");
 
-    if (!password) return;
+    if (password === null || !password.trim()) return;
 
-    const success = await window.unlockPremium?.(password);
+    if (typeof window.unlockPremium !== "function") {
+        console.error("Premium password checker is not loaded.");
+        alert("Premium is not ready. Please refresh and try again.");
+        return;
+    }
 
-    updateCounter();
+    try {
+        const success = await window.unlockPremium(password.trim());
 
-    alert(success ? "Premium unlocked!" : "Incorrect password.");
+        updateCounter();
+
+        alert(success ? "Premium unlocked!" : "Incorrect password.");
+    } catch (error) {
+        console.error("PREMIUM ERROR:", error);
+        alert("Could not verify Premium. Please try again.");
+    }
 }
 
 sendButton.addEventListener("click", sendMessage);
@@ -373,6 +405,7 @@ input.addEventListener("keydown", event => {
 document.getElementById("togglePanel").addEventListener("click", togglePanel);
 document.getElementById("closePanel").addEventListener("click", closePanel);
 document.getElementById("premium").addEventListener("click", unlock);
+trainButton.addEventListener("click", openTraining);
 
 document.getElementById("clear").addEventListener("click", () => {
     window.chatHistory?.clear();
@@ -380,6 +413,61 @@ document.getElementById("clear").addEventListener("click", () => {
     history = [];
     messagesBox.innerHTML = "";
 });
+
+const personalityButtons = document.querySelectorAll("#overlay .btns");
+const responseLength = document.getElementById("responseLength");
+const instructions = document.getElementById("Instructions");
+
+let personality = JSON.parse(
+    localStorage.getItem("coolauraPersonality") || "{}"
+);
+
+personality.mood ||= "Friendly";
+personality.length ??= 50;
+personality.instructions ||= "";
+
+function savePersonality() {
+    localStorage.setItem(
+        "coolauraPersonality",
+        JSON.stringify(personality)
+    );
+}
+
+function updatePersonalityUI() {
+    personalityButtons.forEach(button => {
+        button.classList.toggle(
+            "active",
+            button.id === personality.mood
+        );
+    });
+
+    responseLength.value = personality.length;
+    instructions.value = personality.instructions;
+}
+
+personalityButtons.forEach(button => {
+    button.type = "button";
+
+    button.addEventListener("click", () => {
+        personality.mood = button.id;
+        savePersonality();
+        updatePersonalityUI();
+    });
+});
+
+responseLength.addEventListener("input", () => {
+    personality.length = Number(responseLength.value);
+    savePersonality();
+});
+
+instructions.addEventListener("input", () => {
+    personality.instructions = instructions.value;
+    savePersonality();
+});
+
+updatePersonalityUI();
+
+window.getCoolauraPersonality = () => ({ ...personality });
 
 async function initialize() {
     console.log("COOLAURA STARTING");

@@ -15,33 +15,27 @@ const MODELS = {
         repetition: 1.1,
         prompt: "You are Coolaura AI, a helpful general-purpose assistant. Be intelligent, accurate, natural, and concise. Answer directly. Do not output internal reasoning, analysis, or think tags. Follow instructions carefully."
     },
-
     Coder: {
         id: "onnx-community/Qwen2.5-Coder-1.5B-Instruct",
         dtype: "q4f16",
         max: 2048,
         prompt: "You are Coolaura Syntax, an expert programming assistant. Write complete, functional code. Follow requirements carefully. Never use placeholders. Check your code for errors."
     },
-
     Conversation: {
         id: "onnx-community/glm-edge-1.5b-chat-ONNX",
         dtype: "q4",
         max: 10000,
         sample: false,
         repetition: 1.1,
-        prompt: "You are Coolaura Vibe, a friendly, natural conversational assistant. Be engaging, helpful, and concise."
+        prompt: "You are Coolaura Vibe, a natural, intelligent conversational assistant. Understand context, respond naturally, and avoid generic or robotic answers."
     },
-
-    
-knowledge: {
-    id: "onnx-community/granite-4.0-1b-ONNX-web",
-    dtype: "q4",
-    max: 768,
-    sample: false,
-    prompt: "You are Coolaura Sage, a helpful educational assistant. Answer naturally and accurately. Be concise. Use simple explanations. Show calculations when needed. Do not repeat yourself, invent facts, or add unnecessary introductions or conclusions."
-},
-
-
+    knowledge: {
+        id: "onnx-community/granite-4.0-1b-ONNX-web",
+        dtype: "q4",
+        max: 768,
+        sample: false,
+        prompt: "You are Coolaura Sage, a helpful educational assistant. Answer naturally and accurately. Be concise. Use simple explanations. Show calculations when needed. Do not repeat yourself, invent facts, or add unnecessary introductions or conclusions."
+    },
     Speed: {
         id: "onnx-community/LFM2.5-350M-ONNX",
         dtype: "q4f16",
@@ -70,9 +64,7 @@ function reportProgress(id, info) {
     if (
         info.status !== "progress" &&
         info.status !== "progress_total"
-    ) {
-        return;
-    }
+    ) return;
 
     let percent = Number(info.progress);
 
@@ -91,6 +83,68 @@ function reportProgress(id, info) {
         id,
         progress: Math.max(0, Math.min(99, percent))
     });
+}
+
+function getPersonalization(settings, config) {
+    const moods = {
+        Friendly: "Be warm, friendly, approachable, and conversational. Talk naturally. Avoid robotic language and generic introductions.",
+        Professional: "Be professional, confident, polished, and respectful. Use clear and precise language. Avoid unnecessary jokes, slang, and excessive enthusiasm.",
+        Funny: "Have a genuinely funny, witty, playful personality. Understand jokes, punchlines, sarcasm, and humorous questions. Play along with jokes naturally. Give clever and relevant punchlines. Use wordplay and spontaneous humor when appropriate. Do not force humor into serious conversations.",
+        Creative: "Be imaginative, original, inventive, and expressive. Explore interesting possibilities. Avoid repetitive ideas. Remain accurate when discussing facts.",
+        Serious: "Be serious, focused, direct, and thoughtful. Avoid unnecessary humor, jokes, slang, and distractions. Prioritize accuracy and clarity."
+    };
+
+    const mood = moods[settings.mood] || moods.Friendly;
+
+    const rawLength = Number(settings.length ?? 50);
+    const length = Number.isFinite(rawLength)
+        ? Math.max(0, Math.min(100, rawLength))
+        : 50;
+
+    let lengthInstruction;
+
+    if (length === 0) {
+        lengthInstruction = "STRICT LENGTH LIMIT: Answer using one extremely short sentence. Use no more than 10 words whenever possible. Never write a long explanation, list, or story. Summarize requests for stories in one short sentence.";
+    } else if (length <= 25) {
+        lengthInstruction = "Give short answers using 1-2 sentences. Avoid unnecessary explanations.";
+    } else if (length <= 50) {
+        lengthInstruction = "Give moderately sized answers with useful details.";
+    } else if (length <= 75) {
+        lengthInstruction = "Give detailed answers with explanations when useful.";
+    } else {
+        lengthInstruction = "Give thorough, detailed answers with examples when appropriate.";
+    }
+
+    const custom = String(settings.instructions || "")
+        .trim()
+        .slice(0, 1000);
+
+    const maxTokens = length === 0
+        ? 16
+        : Math.max(
+            32,
+            Math.min(
+                config.max,
+                Math.floor(config.max * (0.05 + 0.95 * length / 100))
+            )
+        );
+
+    return {
+        prompt: [
+            "USER PERSONALIZATION PREFERENCES:",
+            "Follow these preferences consistently.",
+            mood,
+            lengthInstruction,
+            custom ? `ADDITIONAL USER INSTRUCTIONS:\n${custom}` : "",
+            "GENERAL RULES:",
+            "Understand what the user actually means.",
+            "Answer the question that was asked.",
+            "Do not invent facts.",
+            "Avoid repetitive introductions and unnecessary conclusions.",
+            "Never ignore the selected personality."
+        ].filter(Boolean).join("\n"),
+        maxTokens
+    };
 }
 
 async function loadAI(key, requestId) {
@@ -135,9 +189,7 @@ async function loadAI(key, requestId) {
         let ai;
 
         if (key === "Default") {
-            const onProgress = info => {
-                reportProgress(requestId, info);
-            };
+            const onProgress = info => reportProgress(requestId, info);
 
             const tokenizer = await AutoTokenizer.from_pretrained(
                 config.id,
@@ -167,9 +219,7 @@ async function loadAI(key, requestId) {
                 {
                     device: "webgpu",
                     dtype: config.dtype,
-                    progress_callback: info => {
-                        reportProgress(requestId, info);
-                    }
+                    progress_callback: info => reportProgress(requestId, info)
                 }
             );
         }
@@ -223,7 +273,6 @@ function streamDirect(ai, id, answer) {
 function streamAnswer(ai, id, answer, options) {
     return {
         ...options,
-
         streamer: new TextStreamer(ai.tokenizer, {
             skip_prompt: true,
             skip_special_tokens: true,
@@ -266,7 +315,6 @@ self.onmessage = async ({ data }) => {
                 id: data.id,
                 done: true
             });
-
             return;
         }
 
@@ -280,19 +328,25 @@ self.onmessage = async ({ data }) => {
             ? data.history.slice(-2)
             : [];
 
+        const personalization = getPersonalization(
+            data.personality || {},
+            config
+        );
+
         const messages = [
             {
                 role: "system",
-                content: config.prompt
+                content: config.prompt + "\n\n" + personalization.prompt
             }
         ];
 
         for (const item of history) {
-            if (item.text?.trim()) {
+            if (
+                item.text?.trim() &&
+                (item.role === "user" || item.role === "assistant")
+            ) {
                 messages.push({
-                    role: item.role === "assistant"
-                        ? "assistant"
-                        : "user",
+                    role: item.role,
                     content: item.text.slice(-700)
                 });
             }
@@ -320,18 +374,12 @@ self.onmessage = async ({ data }) => {
                 }
             );
 
-            const streamer = streamDirect(
-                ai,
-                data.id,
-                answer
-            );
-
             await ai.model.generate({
                 ...input,
-                max_new_tokens: config.max,
+                max_new_tokens: personalization.maxTokens,
                 do_sample: config.sample,
                 repetition_penalty: config.repetition,
-                streamer
+                streamer: streamDirect(ai, data.id, answer)
             });
 
         } else if (key === "Conversation") {
@@ -342,14 +390,14 @@ self.onmessage = async ({ data }) => {
             await ai(
                 glmPrompt,
                 streamAnswer(ai, data.id, answer, {
-                    max_new_tokens: config.max,
+                    max_new_tokens: personalization.maxTokens,
                     do_sample: false
                 })
             );
 
         } else if (key === "Coder") {
             const output = await ai(messages, {
-                max_new_tokens: config.max,
+                max_new_tokens: personalization.maxTokens,
                 do_sample: false
             });
 
@@ -370,8 +418,8 @@ self.onmessage = async ({ data }) => {
                 data.id,
                 answer,
                 {
-                    max_new_tokens: config.max,
-                    do_sample: config.sample,
+                    max_new_tokens: personalization.maxTokens,
+                    do_sample: config.sample
                 }
             );
 

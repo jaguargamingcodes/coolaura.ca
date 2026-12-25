@@ -24,14 +24,19 @@ worker.onmessage = ({ data }) => {
         return;
     }
 
-    if (data.chunk !== undefined) task.update(data.chunk);
+    if (data.chunk !== undefined) {
+        task.update(data.chunk);
+    }
 
     if (data.done || data.error) {
         clearTimeout(task.timer);
         pending.delete(data.id);
 
-        if (data.error) task.reject(new Error(data.error));
-        else task.resolve(data.answer);
+        if (data.error) {
+            task.reject(new Error(data.error));
+        } else {
+            task.resolve(data.answer);
+        }
     }
 };
 
@@ -44,7 +49,14 @@ function send(type, options = {}, update = () => {}, progress = () => {}) {
             reject(new Error("AI request timed out."));
         }, 300000);
 
-        pending.set(id, { resolve, reject, update, progress, timer });
+        pending.set(id, {
+            resolve,
+            reject,
+            update,
+            progress,
+            timer
+        });
+
         worker.postMessage({ id, type, ...options });
     });
 }
@@ -54,6 +66,21 @@ export const preload = (model = "Default", onProgress = () => {}) => {
     return send("load", { model }, () => {}, onProgress);
 };
 
-export const ask = (prompt, update = () => {}, history = [], model = "Default") => {
-    return send("ask", { prompt, history, model }, update);
+export const ask = (
+    prompt,
+    update = () => {},
+    history = [],
+    model = "Default",
+    personality = {}
+) => {
+    return send(
+        "ask",
+        {
+            prompt,
+            history,
+            model,
+            personality
+        },
+        update
+    );
 };
