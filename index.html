@@ -1,49 +1,55 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
-  <link rel="canonical" href="https://coolaura.ca/" />
-    <title>Coolaura AI | Multi-Model AI Chat Platform</title>
-  <meta name="description"
-    content="Chat with specialized AI models on Coolaura AI: Syntax for coding, Flash for speed, Sage for deep knowledge, and Vibe for casual chat.">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>Coolaura AI | Multi-Model AI Chat Platform</title>
+
+  <meta name="description" content="Chat with specialized AI models on Coolaura AI: Syntax for coding, Flash for speed, Sage for deep knowledge, and Vibe for casual chat.">
+
+  <link rel="canonical" href="https://coolaura.ca/">
+
   <meta property="og:title" content="Coolaura AI - Intelligence Beyond">
-  <meta property="og:description"
-    content="Choose from five specialized AI models built for coding, speed, and conversation.">
+  <meta property="og:description" content="Choose from five specialized AI models built for coding, speed, and conversation.">
   <meta property="og:url" content="https://coolaura.ca">
   <meta property="og:type" content="website">
-  <script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  "name": "Coolaura AI",
-  "operatingSystem": "Web",
-  "applicationCategory": "AI Chatbot",
-  "url": "https://coolaura.ca",
-  "description": "Coolaura AI is a Canadian multi-model AI chat platform featuring specialized models for coding (Syntax), speed (Flash), deep knowledge (Sage), and conversation (Vibe).",
-  "author": {
-    "@type": "Person",
-    "name": "Emad Mirza"
-  },
-  "offers": {
-    "@type": "Offer",
-    "price": "0",
-    "priceCurrency": "CAD"
-  }
-}
-</script>
-  <meta charset="UTF-8">
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
-    href="https://fonts.googleapis.com/css2?family=Bellota+Text:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&family=Didact+Gothic&family=Montserrat:ital,wght@0,100..900;1,100..900&family=Outfit:wght@100..900&family=Raleway:ital,wght@0,100..900;1,100..900&family=Sansation:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&family=Sulphur+Point:wght@300;400;700&display=swap"
-    rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
-  <link rel="icon" href="favicon.png">
+
+  <link href="https://fonts.googleapis.com/css2?family=Bellota+Text:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&family=Didact+Gothic&family=Montserrat:ital,wght@0,100..900;1,100..900&family=Outfit:wght@100..900&family=Raleway:ital,wght@0,100..900;1,100..900&family=Sansation:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&family=Sulphur+Point:wght@300;400;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="/favicon.png">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Coolaura AI",
+    "operatingSystem": "Web",
+    "applicationCategory": "AI Chatbot",
+    "url": "https://coolaura.ca",
+    "description": "Coolaura AI is a Canadian multi-model AI chat platform featuring specialized models for coding (Syntax), speed (Flash), deep knowledge (Sage), and conversation (Vibe).",
+    "author": {
+      "@type": "Person",
+      "name": "Emad Mirza"
+    },
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "CAD"
+    }
+  }
+  </script>
 </head>
 
 <body>
-  
-  <div id="overlay" ondblclick="document.getElementById('overlay').hidden = true;" hidden>
+
+  <div id="overlay" ondblclick="document.getElementById('overlay').hidden = true;" hidden data-nosnippet>
     <h1 id="TrainTitle">✦ Personalize Coolaura AI</h1>
     <p class="subTitles">Mood:</p>
     <button id="Friendly" class="btns">Friendly</button>
@@ -52,16 +58,16 @@
     <button id="Creative" class="btns">Creative</button>
     <button id="Serious" class="btns">Serious</button>
     <p class="subTitles">Response Length</p>
-<input type="range" id="responseLength" name="volume" min="0" max="100" value="50" step="1">
-        <p class="subTitles">Custom Instructions</p>
-        <textarea id="Instructions"></textarea>
+    <input type="range" id="responseLength" name="volume" min="0" max="100" value="50" step="1">
+    <p class="subTitles">Custom Instructions</p>
+    <textarea id="Instructions"></textarea>
   </div>
 
   <button id="togglePanel">
     <img id="tsIMG" src="panel.svg" alt="Panel">
   </button>
 
-  <aside id="panel" hidden>
+  <aside id="panel" hidden data-nosnippet>
     <button id="closePanel">✕</button>
     <p id="logotitle">✦ Coolaura AI</p>
     <div class="bar"></div>
@@ -82,60 +88,50 @@
     <input type="text" id="search_inpu" placeholder="Ask Coolaura...">
     <button id="send">&#10022;</button>
     <button id="models">Models ▴</button>
+    <button id="attach" style="display: none;">+</button>
+    <input type="file" id="file_input" accept="image/*,.txt,.js,.html,.css,.json,.md,.csv" multiple hidden style="display: none;">
+
     <div id="model_dropdown" hidden>
       <button class="model" id="Default">
-        <span class="modelTitle">
-          Coolaura AI
-        </span>
+        <span class="modelTitle">Coolaura AI</span>
         <br>
-        <span class="modelSubtitle">
-          The all rounder
-        </span>
+        <span class="modelSubtitle">The all rounder</span>
       </button>
+
       <button class="model" id="Coder">
-        <span class="modelTitle">
-          Coolaura Syntax
-        </span>
+        <span class="modelTitle">Coolaura Syntax</span>
         <br>
-        <span class="modelSubtitle">
-          The programmer
-        </span>
+        <span class="modelSubtitle">The programmer</span>
       </button>
+
       <button class="model" id="Conversation">
-        <span class="modelTitle">
-          Coolaura Vibe
-        </span>
+        <span class="modelTitle">Coolaura Vibe</span>
         <br>
-        <span class="modelSubtitle">
-          The chatter
-        </span>
+        <span class="modelSubtitle">The chatter</span>
       </button>
+
       <button class="model" id="knowledge">
-        <span class="modelTitle">
-          Coolaura Sage
-        </span>
+        <span class="modelTitle">Coolaura Sage</span>
         <br>
-        <span class="modelSubtitle">
-          The all-knower
-        </span>
+        <span class="modelSubtitle">The all-knower</span>
       </button>
+
       <button class="model" id="Speed">
-        <span class="modelTitle">
-          Coolaura Flash
-        </span>
+        <span class="modelTitle">Coolaura Flash</span>
         <br>
-        <span class="modelSubtitle">
-          The speedy one
-        </span>
+        <span class="modelSubtitle">The speedy one</span>
       </button>
     </div>
+
     <progress id="model_progress" max="100" value="0"></progress>
   </div>
-    <footer id="footer">
-    &copy; 2026 Coolaura AI &bull; Created by Emad Mirza in Canada &bull; 
+
+  <footer id="footer">
+    &copy; 2026 Coolaura AI &bull; Created by Emad Mirza in Canada &bull;
     <a href="mailto:emadresponds@gmail.com">Contact</a> &bull;
     <a href="/about.html">About</a>
   </footer>
+
   <script type="module" src="main.js"></script>
 </body>
 

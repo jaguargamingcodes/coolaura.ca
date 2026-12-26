@@ -1,4 +1,3 @@
-
 const worker = new Worker(new URL("./ai-worker.js", import.meta.url), {
     type: "module"
 });
@@ -8,6 +7,14 @@ const pending = new Map();
 
 function log(message, level = "INFO") {
     console.log(`[COOLAURA] [${level}] ${message}`);
+}
+
+function rejectPending(error) {
+    for (const [id, task] of pending) {
+        clearTimeout(task.timer);
+        task.reject(error);
+        pending.delete(id);
+    }
 }
 
 worker.onmessage = ({ data }) => {
@@ -40,6 +47,18 @@ worker.onmessage = ({ data }) => {
     }
 };
 
+worker.onerror = event => {
+    const error = new Error(event.message || "The AI worker crashed.");
+    log(error.message, "ERROR");
+    rejectPending(error);
+};
+
+worker.onmessageerror = () => {
+    const error = new Error("The AI worker returned a message that could not be read.");
+    log(error.message, "ERROR");
+    rejectPending(error);
+};
+
 function send(type, options = {}, update = () => {}, progress = () => {}) {
     return new Promise((resolve, reject) => {
         const id = ++nextId;
@@ -57,7 +76,13 @@ function send(type, options = {}, update = () => {}, progress = () => {}) {
             timer
         });
 
-        worker.postMessage({ id, type, ...options });
+        try {
+            worker.postMessage({ id, type, ...options });
+        } catch (error) {
+            clearTimeout(timer);
+            pending.delete(id);
+            reject(error);
+        }
     });
 }
 
@@ -71,7 +96,9 @@ export const ask = (
     update = () => {},
     history = [],
     model = "Default",
-    personality = {}
+    personality = {},
+    images = [],
+    onProgress = () => {}
 ) => {
     return send(
         "ask",
@@ -79,8 +106,10 @@ export const ask = (
             prompt,
             history,
             model,
-            personality
+            personality,
+            images
         },
-        update
+        update,
+        onProgress
     );
 };

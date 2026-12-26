@@ -1,4 +1,3 @@
-
 import { marked } from "marked";
 import DOMPurify from "dompurify";
 import hljs from "highlight.js";
@@ -13,6 +12,8 @@ const modelDropdown = document.getElementById("model_dropdown");
 const modelProgress = document.getElementById("model_progress");
 const overlay = document.getElementById("overlay");
 const trainButton = document.querySelector("#panel .btns");
+const fileInput = document.getElementById("file_input");
+const attachButton = document.getElementById("attach");
 
 const MODEL_LABELS = {
     Default: "Coolaura AI",
@@ -27,12 +28,15 @@ let history = [];
 let thinking = false;
 let switching = false;
 let aiReady = false;
+let selectedFiles = [];
 
 const savedModel = localStorage.getItem("coolauraModel");
 
 let selectedModel = MODEL_LABELS[savedModel]
     ? savedModel
     : "Default";
+
+const allowedExtensions = /\.(txt|js|html|css|json|md|csv)$/i;
 
 function isPremium() {
     return localStorage.getItem("coolauraPremium") === "true";
@@ -59,7 +63,7 @@ function setModelProgress(value) {
 function updateModelProgress(percent) {
     if (!Number.isFinite(percent)) return;
 
-    setModelProgress(Math.min(99, percent));
+    setModelProgress(percent);
 }
 
 function resetModelProgress() {
@@ -71,13 +75,14 @@ function resetModelProgress() {
 
 sendButton.disabled = true;
 modelDropdown.hidden = true;
-modelsButton.textContent = "Models ▾";
+modelsButton.textContent = "Models ▴";
 
 resetModelProgress();
 
 function updateControls() {
     sendButton.disabled = !aiReady || thinking || switching;
     modelsButton.disabled = !ai || thinking || switching;
+    attachButton.disabled = thinking || switching;
     document.body.classList.toggle("thinking", thinking);
 
     modelDropdown.querySelectorAll(".model").forEach(button => {
@@ -121,7 +126,7 @@ function message() {
         "What shall we do?",
         "How can I help you?",
         "What's up?",
-        "What's on your mind today?"
+        "Let's do this."
     ];
 
     const header = document.getElementById("Header");
@@ -180,6 +185,56 @@ function addMessage(text, className) {
 function moveDown() {
     document.getElementById("AI_BAR").style.top =
         "calc(100vh - 16.5vmin)";
+}
+
+attachButton.addEventListener("click", () => {
+    if (thinking || switching) return;
+    fileInput.click();
+});
+
+fileInput.addEventListener("change", () => {
+    for (const file of fileInput.files) {
+        const isImage = file.type.startsWith("image/");
+        const isDocument = allowedExtensions.test(file.name);
+
+        if (!isImage && !isDocument) {
+            alert(`${file.name} is not supported.`);
+            continue;
+        }
+
+        if (file.size > 10 * 1024 * 1024) {
+            alert(`${file.name} is larger than 10 MB.`);
+            continue;
+        }
+
+        if (!selectedFiles.some(existing =>
+            existing.name === file.name &&
+            existing.size === file.size &&
+            existing.lastModified === file.lastModified
+        )) {
+            selectedFiles.push(file);
+        }
+    }
+
+    fileInput.value = "";
+});
+
+async function getAttachmentContext(files) {
+    const contents = [];
+
+    for (const file of files) {
+        if (file.type.startsWith("image/")) {
+            continue;
+        }
+
+        const text = await file.text();
+
+        contents.push(
+            `File: ${file.name}\n${text.slice(0, 30000)}`
+        );
+    }
+
+    return contents.join("\n\n");
 }
 
 async function switchModel(key) {
@@ -267,9 +322,10 @@ modelDropdown.querySelectorAll(".model").forEach(button => {
 async function sendMessage() {
     document.getElementById("footer").hidden = true;
 
-    const query = input.value.trim();
+    const typedQuery = input.value.trim();
+    const filesToSend = selectedFiles.slice();
 
-    if (!query || thinking || switching || !aiReady) return;
+    if ((!typedQuery && !filesToSend.length) || thinking || switching || !aiReady) return;
 
     if (!window.canSend()) {
         updateCounter();
@@ -295,24 +351,45 @@ async function sendMessage() {
     document.getElementById("Header").style.display = "none";
     document.getElementById("subHeader").style.display = "none";
 
-    addMessage(query, "userMessage");
+    const displayText = [
+        typedQuery || "Attached files",
+        ...filesToSend.map(file => `📎 ${file.name}`)
+    ].join("\n");
+
+    addMessage(displayText, "userMessage");
     input.value = "";
 
     const previousHistory = history.slice();
-
-    history.push({ role: "user", text: query });
-    window.chatHistory?.add("user", query);
-
     const aiMessage = addMessage("Thinking...", "aiMessage");
 
     moveDown();
 
     try {
-        if (query.toLowerCase().startsWith("/image ")) {
-            await window.generateImage(query.slice(7).trim());
+        const imageFiles = filesToSend.filter(file =>
+            file.type.startsWith("image/")
+        );
+
+        const attachmentContext = await getAttachmentContext(filesToSend);
+
+        const prompt = [
+            typedQuery || (imageFiles.length
+                ? "Describe this image and its important details."
+                : ""),
+            attachmentContext
+        ].filter(Boolean).join("\n\n");
+
+        selectedFiles = selectedFiles.filter(
+            file => !filesToSend.includes(file)
+        );
+
+        if (typedQuery.toLowerCase().startsWith("/image ")) {
+            await window.generateImage(typedQuery.slice(7).trim());
             aiMessage.remove();
             return;
         }
+
+        history.push({ role: "user", text: prompt });
+        window.chatHistory?.add("user", prompt);
 
         let answer = "";
         let generating = false;
@@ -321,7 +398,7 @@ async function sendMessage() {
             window.getCoolauraPersonality?.() || {};
 
         const result = await ai.ask(
-            query,
+            prompt,
             text => {
                 if (typeof text !== "string" || !text.length) return;
 
@@ -336,7 +413,9 @@ async function sendMessage() {
             },
             previousHistory,
             selectedModel,
-            personalitySettings
+            personalitySettings,
+            imageFiles,
+            updateModelProgress
         );
 
         if (typeof result === "string" && result.length) {

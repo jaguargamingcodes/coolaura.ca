@@ -1,9 +1,11 @@
-
 import {
     pipeline,
     TextStreamer,
     AutoModelForCausalLM,
-    AutoTokenizer
+    AutoTokenizer,
+    AutoProcessor,
+    AutoModelForVision2Seq,
+    load_image
 } from "transformers-v4";
 
 const MODELS = {
@@ -47,9 +49,15 @@ const MODELS = {
     }
 };
 
+const VISION_MODEL = "HuggingFaceTB/SmolVLM-256M-Instruct";
+const VISION_REVISION = "d039ab0d4b9311b617e8ffec1d06c8464364aeb3";
+
 let currentAI = null;
 let currentModel = null;
 let modelPromise = null;
+let visionModel = null;
+let visionProcessor = null;
+let visionPromise = null;
 let busy = false;
 
 function report(message, level = "info") {
@@ -57,6 +65,14 @@ function report(message, level = "info") {
         type: "log",
         level,
         message
+    });
+}
+
+function reportComplete(id) {
+    self.postMessage({
+        type: "progress",
+        id,
+        progress: 100
     });
 }
 
@@ -147,6 +163,50 @@ function getPersonalization(settings, config) {
     };
 }
 
+async function unloadTextModel() {
+    if (!currentAI) return;
+
+    const oldAI = currentAI;
+    const oldModel = oldAI.kind === "direct"
+        ? oldAI.model
+        : oldAI;
+
+    currentAI = null;
+    currentModel = null;
+
+    report("Unloading the previous text model...");
+
+    if (typeof oldModel.dispose === "function") {
+        try {
+            await oldModel.dispose();
+        } catch (error) {
+            report(`Text model cleanup warning: ${error.message}`, "warning");
+        }
+    }
+}
+
+async function unloadVisionModel() {
+    if (!visionModel) {
+        visionProcessor = null;
+        return;
+    }
+
+    const oldModel = visionModel;
+
+    visionModel = null;
+    visionProcessor = null;
+
+    report("Unloading Coolaura Vision...");
+
+    if (typeof oldModel.dispose === "function") {
+        try {
+            await oldModel.dispose();
+        } catch (error) {
+            report(`Vision model cleanup warning: ${error.message}`, "warning");
+        }
+    }
+}
+
 async function loadAI(key, requestId) {
     const config = MODELS[key];
 
@@ -163,20 +223,8 @@ async function loadAI(key, requestId) {
     }
 
     modelPromise = (async () => {
-        if (currentAI) {
-            report(`Unloading ${currentModel}...`);
-
-            const oldModel = currentAI.kind === "direct"
-                ? currentAI.model
-                : currentAI;
-
-            if (typeof oldModel.dispose === "function") {
-                await oldModel.dispose();
-            }
-
-            currentAI = null;
-            currentModel = null;
-        }
+        await unloadVisionModel();
+        await unloadTextModel();
 
         const adapter = await self.navigator?.gpu?.requestAdapter();
 
@@ -186,11 +234,10 @@ async function loadAI(key, requestId) {
 
         report(`Loading ${key}: ${config.id}`);
 
+        const onProgress = info => reportProgress(requestId, info);
         let ai;
 
         if (key === "Default") {
-            const onProgress = info => reportProgress(requestId, info);
-
             const tokenizer = await AutoTokenizer.from_pretrained(
                 config.id,
                 {
@@ -219,7 +266,7 @@ async function loadAI(key, requestId) {
                 {
                     device: "webgpu",
                     dtype: config.dtype,
-                    progress_callback: info => reportProgress(requestId, info)
+                    progress_callback: onProgress
                 }
             );
         }
@@ -228,6 +275,7 @@ async function loadAI(key, requestId) {
         currentModel = key;
 
         report(`${key} loaded successfully.`);
+        reportComplete(requestId);
 
         return ai;
     })();
@@ -240,6 +288,76 @@ async function loadAI(key, requestId) {
         throw error;
     } finally {
         modelPromise = null;
+    }
+}
+
+async function loadVision(requestId) {
+    if (visionModel && visionProcessor) {
+        return {
+            model: visionModel,
+            processor: visionProcessor
+        };
+    }
+
+    if (visionPromise) {
+        return visionPromise;
+    }
+
+    visionPromise = (async () => {
+        await unloadTextModel();
+
+        const adapter = await self.navigator?.gpu?.requestAdapter();
+
+        if (!adapter) {
+            throw new Error("WebGPU is unavailable. Coolaura Vision requires WebGPU.");
+        }
+
+        report("Loading Coolaura Vision...");
+
+        const progress_callback = info => reportProgress(requestId, info);
+
+        const processor = await AutoProcessor.from_pretrained(
+            VISION_MODEL,
+            {
+                revision: VISION_REVISION,
+                progress_callback
+            }
+        );
+
+        const model = await AutoModelForVision2Seq.from_pretrained(
+            VISION_MODEL,
+            {
+                revision: VISION_REVISION,
+                device: "webgpu",
+                dtype: {
+                    embed_tokens: "q8",
+                    vision_encoder: "q4",
+                    decoder_model_merged: "q4"
+                },
+                progress_callback
+            }
+        );
+
+        visionProcessor = processor;
+        visionModel = model;
+
+        report("Coolaura Vision loaded successfully.");
+        reportComplete(requestId);
+
+        return {
+            model,
+            processor
+        };
+    })();
+
+    try {
+        return await visionPromise;
+    } catch (error) {
+        visionModel = null;
+        visionProcessor = null;
+        throw error;
+    } finally {
+        visionPromise = null;
     }
 }
 
@@ -288,29 +406,253 @@ function streamAnswer(ai, id, answer, options) {
     };
 }
 
+async function askVision(data) {
+    const { model, processor } = await loadVision(data.id);
+
+    const files = Array.isArray(data.images)
+        ? data.images.filter(file => file && file.type?.startsWith("image/"))
+        : [];
+
+    if (!files.length) {
+        throw new Error("No images were provided to Coolaura Vision.");
+    }
+
+    const images = [];
+
+    for (const file of files) {
+        images.push(await load_image(file));
+    }
+
+    const history = Array.isArray(data.history)
+        ? data.history.slice(-2)
+        : [];
+
+    const messages = history
+        .filter(item =>
+            item.text?.trim() &&
+            (item.role === "user" || item.role === "assistant")
+        )
+        .map(item => ({
+            role: item.role,
+            content: item.text.slice(-700)
+        }));
+
+    const personalization = getPersonalization(
+        data.personality || {},
+        {
+            max: 512
+        }
+    );
+
+    const question = String(data.prompt || "").trim() ||
+        "Describe the image and its important details.";
+
+    const content = images.map(() => ({ type: "image" }));
+
+    content.push({
+        type: "text",
+        text: `${question}\n\n${personalization.prompt}`
+    });
+
+    messages.push({
+        role: "user",
+        content
+    });
+
+    const text = processor.apply_chat_template(
+        messages,
+        {
+            add_generation_prompt: true
+        }
+    );
+
+    const inputs = await processor(text, images);
+    const answer = { value: "" };
+
+    report("Generating with Coolaura Vision...");
+
+    const streamer = new TextStreamer(processor.tokenizer, {
+        skip_prompt: true,
+        skip_special_tokens: true,
+        callback_function: chunk => {
+            answer.value += chunk;
+
+            self.postMessage({
+                id: data.id,
+                chunk: answer.value
+            });
+        }
+    });
+
+    await model.generate({
+        ...inputs,
+        max_new_tokens: personalization.maxTokens,
+        do_sample: false,
+        streamer
+    });
+
+    if (!answer.value.trim()) {
+        throw new Error("Coolaura Vision returned an empty answer.");
+    }
+
+    report("Coolaura Vision finished generating.");
+
+    self.postMessage({
+        id: data.id,
+        done: true,
+        answer: answer.value
+    });
+}
+
+async function askText(data) {
+    const key = data.model || "Default";
+    const config = MODELS[key];
+
+    if (!config) {
+        throw new Error(`Unknown model: ${key}`);
+    }
+
+    const ai = await loadAI(key, data.id);
+    const prompt = String(data.prompt || "").slice(-2000);
+
+    const history = Array.isArray(data.history)
+        ? data.history.slice(-2)
+        : [];
+
+    const personalization = getPersonalization(
+        data.personality || {},
+        config
+    );
+
+    const messages = [
+        {
+            role: "system",
+            content: config.prompt + "\n\n" + personalization.prompt
+        }
+    ];
+
+    for (const item of history) {
+        if (
+            item.text?.trim() &&
+            (item.role === "user" || item.role === "assistant")
+        ) {
+            messages.push({
+                role: item.role,
+                content: item.text.slice(-700)
+            });
+        }
+    }
+
+    messages.push({
+        role: "user",
+        content: prompt
+    });
+
+    const answer = { value: "" };
+    const start = performance.now();
+
+    report(`Generating with ${key}...`);
+
+    if (key === "Default") {
+        const input = ai.tokenizer.apply_chat_template(
+            messages,
+            {
+                add_generation_prompt: true,
+                return_dict: true
+            }
+        );
+
+        await ai.model.generate({
+            ...input,
+            max_new_tokens: personalization.maxTokens,
+            do_sample: config.sample,
+            repetition_penalty: config.repetition,
+            streamer: streamDirect(ai, data.id, answer)
+        });
+
+    } else if (key === "Conversation") {
+        const glmPrompt = messages
+            .map(item => `<|${item.role}|>\n${item.content}`)
+            .join("") + "<|assistant|>\n";
+
+        await ai(
+            glmPrompt,
+            streamAnswer(ai, data.id, answer, {
+                max_new_tokens: personalization.maxTokens,
+                do_sample: false
+            })
+        );
+
+    } else if (key === "Coder") {
+        const output = await ai(messages, {
+            max_new_tokens: personalization.maxTokens,
+            do_sample: false
+        });
+
+        answer.value = extractAnswer(output);
+
+        if (!answer.value.trim()) {
+            throw new Error("Syntax returned an empty answer.");
+        }
+
+        self.postMessage({
+            id: data.id,
+            chunk: answer.value
+        });
+
+    } else {
+        const options = streamAnswer(
+            ai,
+            data.id,
+            answer,
+            {
+                max_new_tokens: personalization.maxTokens,
+                do_sample: config.sample
+            }
+        );
+
+        if (config.temperature !== undefined) {
+            options.temperature = config.temperature;
+        }
+
+        await ai(messages, options);
+    }
+
+    if (!answer.value.trim()) {
+        throw new Error(`${key} returned an empty answer.`);
+    }
+
+    const seconds = (performance.now() - start) / 1000;
+
+    report(`${key} finished generating.`);
+
+    self.postMessage({
+        id: data.id,
+        done: true,
+        answer: answer.value,
+        speed: seconds > 0
+            ? (
+                answer.value.trim().split(/\s+/).length / seconds
+            ).toFixed(2)
+            : "0"
+    });
+}
+
 self.onmessage = async ({ data }) => {
     if (busy) {
         self.postMessage({
             id: data.id,
             error: "AI is busy. Please wait."
         });
-
         return;
     }
 
     busy = true;
 
     try {
-        const key = data.model || "Default";
-        const config = MODELS[key];
-
-        if (!config) {
-            throw new Error(`Unknown model: ${key}`);
-        }
-
-        const ai = await loadAI(key, data.id);
-
         if (data.type === "load") {
+            await loadAI(data.model || "Default", data.id);
+
             self.postMessage({
                 id: data.id,
                 done: true
@@ -322,132 +664,11 @@ self.onmessage = async ({ data }) => {
             throw new Error(`Unknown request type: ${data.type}`);
         }
 
-        const prompt = String(data.prompt || "").slice(-2000);
-
-        const history = Array.isArray(data.history)
-            ? data.history.slice(-2)
-            : [];
-
-        const personalization = getPersonalization(
-            data.personality || {},
-            config
-        );
-
-        const messages = [
-            {
-                role: "system",
-                content: config.prompt + "\n\n" + personalization.prompt
-            }
-        ];
-
-        for (const item of history) {
-            if (
-                item.text?.trim() &&
-                (item.role === "user" || item.role === "assistant")
-            ) {
-                messages.push({
-                    role: item.role,
-                    content: item.text.slice(-700)
-                });
-            }
-        }
-
-        messages.push({
-            role: "user",
-            content: prompt
-        });
-
-        const answer = {
-            value: ""
-        };
-
-        const start = performance.now();
-
-        report(`Generating with ${key}...`);
-
-        if (key === "Default") {
-            const input = ai.tokenizer.apply_chat_template(
-                messages,
-                {
-                    add_generation_prompt: true,
-                    return_dict: true
-                }
-            );
-
-            await ai.model.generate({
-                ...input,
-                max_new_tokens: personalization.maxTokens,
-                do_sample: config.sample,
-                repetition_penalty: config.repetition,
-                streamer: streamDirect(ai, data.id, answer)
-            });
-
-        } else if (key === "Conversation") {
-            const glmPrompt = messages
-                .map(item => `<|${item.role}|>\n${item.content}`)
-                .join("") + "<|assistant|>\n";
-
-            await ai(
-                glmPrompt,
-                streamAnswer(ai, data.id, answer, {
-                    max_new_tokens: personalization.maxTokens,
-                    do_sample: false
-                })
-            );
-
-        } else if (key === "Coder") {
-            const output = await ai(messages, {
-                max_new_tokens: personalization.maxTokens,
-                do_sample: false
-            });
-
-            answer.value = extractAnswer(output);
-
-            if (!answer.value.trim()) {
-                throw new Error("Syntax returned an empty answer.");
-            }
-
-            self.postMessage({
-                id: data.id,
-                chunk: answer.value
-            });
-
+        if (Array.isArray(data.images) && data.images.length) {
+            await askVision(data);
         } else {
-            const options = streamAnswer(
-                ai,
-                data.id,
-                answer,
-                {
-                    max_new_tokens: personalization.maxTokens,
-                    do_sample: config.sample
-                }
-            );
-
-            if (config.temperature !== undefined) {
-                options.temperature = config.temperature;
-            }
-
-            await ai(messages, options);
+            await askText(data);
         }
-
-        if (!answer.value.trim()) {
-            throw new Error(`${key} returned an empty answer.`);
-        }
-
-        const seconds = (performance.now() - start) / 1000;
-
-        report(`${key} finished generating.`);
-
-        self.postMessage({
-            id: data.id,
-            done: true,
-            answer: answer.value,
-            speed: seconds > 0
-                ? (
-                    answer.value.trim().split(/\s+/).length / seconds
-                ).toFixed(2)
-                : "0"
-        });
 
     } catch (error) {
         const message = error?.stack || String(error);
@@ -458,7 +679,6 @@ self.onmessage = async ({ data }) => {
             id: data.id,
             error: message
         });
-
     } finally {
         busy = false;
     }
