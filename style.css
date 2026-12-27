@@ -920,3 +920,21 @@ body,
 body * {
   font-family: 'Raleway', sans-serif !important;
 }
+
+#infopage {
+  position: relative;
+  inset: auto;
+  flex: 0 0 auto;
+  align-self: center;
+  width: min(900px, calc(100% - 36px));
+  margin: 100vh auto 60px;
+  text-align: left;
+  color: rgb(181, 255, 244);
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 30;
+  backdrop-filter: blur(3vmin);
+  padding: clamp(20px, 7vmin, 70px);
+  border-radius: 20px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
