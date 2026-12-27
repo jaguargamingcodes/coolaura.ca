@@ -517,6 +517,7 @@ button:disabled {
   width: 100%;
   padding: 0 12px;
   font-size: clamp(10px, 1.5vmin, 14px);
+  padding-bottom: 100vmin;
 }
 
 a {
@@ -884,4 +885,38 @@ input[type="range"]::-moz-range-thumb {
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
   }
+}
+
+#infopage {
+  text-align: left;
+  color: rgb(181, 255, 244);
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 9999999999999;
+  backdrop-filter: blur(3vmin);
+  padding: clamp(20px, 7vmin, 70px);
+  overflow-y: auto;
+}
+
+html,
+body,
+body * {
+  font-family: 'Raleway', sans-serif !important;
+}
+
+#Header {
+  font-family: 'Raleway', sans-serif;
+  font-weight: 500;
+}
+
+#subHeader {
+  font-family: 'Raleway', sans-serif;
+  font-weight: 400;
+}
+
+html,
+body,
+body * {
+  font-family: 'Raleway', sans-serif !important;
 }
